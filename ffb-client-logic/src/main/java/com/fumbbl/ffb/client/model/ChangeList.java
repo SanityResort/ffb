@@ -12,6 +12,7 @@ public class ChangeList {
 		versions.add(new VersionChangeList("3.4.1")
 			.addBugfix("Secure the Ball: A failed roll offered a Sure Hands re-roll")
 			.addBugfix("Catch: Catching an inaccurate pass or bomb wrongly applied a -1 modifier")
+			.addBehaviorChange("Trickster: Can also be used when targeted by Hypnotic Gaze")
 		);
 
 		versions.add(new VersionChangeList("3.4.0")

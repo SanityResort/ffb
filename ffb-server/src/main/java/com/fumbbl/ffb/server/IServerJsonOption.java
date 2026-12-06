@@ -97,6 +97,7 @@ public interface IServerJsonOption extends IJsonOption {
     JsonStringArrayOption FRIENDS_WITH_REF = new JsonStringArrayOption("friendsWithRef");
     JsonBooleanOption FORCE_GOTO_ON_DISPATCH = new JsonBooleanOption("forceGotoOnDispatch");
     JsonBooleanOption FOLLOWUP_CHOICE = new JsonBooleanOption("followupChoice");
+    JsonBooleanOption FOR_GAZE = new JsonBooleanOption("forGaze");
     JsonStringOption FOUL_DEFENDER_ID = new JsonStringOption("foulDefenderId");
     JsonBooleanOption FOULER_HAS_BALL = new JsonBooleanOption("foulerHasBall");
     JsonStringArrayOption FOULING_FRENZY = new JsonStringArrayOption("foulingFrenzy");

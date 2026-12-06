@@ -7,6 +7,7 @@ import com.fumbbl.ffb.CatchScatterThrowInMode;
 import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.FieldCoordinateBounds;
 import com.fumbbl.ffb.MoveSquare;
+import com.fumbbl.ffb.PlayerAction;
 import com.fumbbl.ffb.RulesCollection;
 import com.fumbbl.ffb.TurnMode;
 import com.fumbbl.ffb.dialog.DialogPickUpChoiceParameter;
@@ -29,12 +30,15 @@ import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.net.ReceivedCommand;
 import com.fumbbl.ffb.server.step.AbstractStep;
+import com.fumbbl.ffb.server.step.IStepLabel;
 import com.fumbbl.ffb.server.step.StepAction;
 import com.fumbbl.ffb.server.step.StepCommandStatus;
 import com.fumbbl.ffb.server.step.StepId;
 import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
+import com.fumbbl.ffb.server.step.StepParameterSet;
 import com.fumbbl.ffb.server.step.UtilServerSteps;
+import com.fumbbl.ffb.server.step.generator.Sequence;
 import com.fumbbl.ffb.server.util.ServerUtilBlock;
 import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerGame;
@@ -46,6 +50,14 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import static com.fumbbl.ffb.server.step.StepParameter.from;
+
+/**
+ * Step to handle the Trickster trait.
+ * <p>
+ * Used in block sequences and, initialized with stepParameter FOR_GAZE, in move sequences right before a Hypnotic Gaze
+ * is attempted.
+ */
 @RulesCollection(RulesCollection.Rules.BB2025)
 public class StepTrickster extends AbstractStep {
 
@@ -56,9 +68,21 @@ public class StepTrickster extends AbstractStep {
 	private FieldCoordinate toCoordinate;
 	private ActionStatus actionStatus = ActionStatus.WAITING_FOR_SKILL_USE;
 	private Boolean attemptPickUp;
+	private boolean forGaze;
 
 	public StepTrickster(GameState pGameState) {
 		super(pGameState);
+	}
+
+	@Override
+	public void init(StepParameterSet parameterSet) {
+		if (parameterSet != null) {
+			for (StepParameter parameter : parameterSet.values()) {
+				if (parameter.getKey() == StepParameterKey.FOR_GAZE) {
+					forGaze = toPrimitive((Boolean) parameter.getValue());
+				}
+			}
+		}
 	}
 
 	public StepId getId() {
@@ -166,8 +190,10 @@ public class StepTrickster extends AbstractStep {
 
 		if (usingTrickster == null) {
 
+			boolean replacesBlock = usingChainsaw || usingVomit || fUsingStab || usingBreatheFire || usingChomp;
 			if (defender.hasSkillProperty(NamedProperties.canMoveBeforeBeingBlocked)
-				&& (usingChainsaw || usingVomit || fUsingStab || usingBreatheFire || usingChomp || !UtilCards.cancelsSkill(actingPlayer.getPlayer(), defender.getSkillWithProperty(NamedProperties.canMoveBeforeBeingBlocked)))) {
+				&& (!forGaze || isGazeAttempted(game))
+				&& (forGaze || replacesBlock || !UtilCards.cancelsSkill(actingPlayer.getPlayer(), defender.getSkillWithProperty(NamedProperties.canMoveBeforeBeingBlocked)))) {
 				eligibleSquares.addAll(Arrays.stream(fieldModel.findAdjacentCoordinates(fieldModel.getPlayerCoordinate(actingPlayer.getPlayer()), FieldCoordinateBounds.FIELD, 1, false))
 					.filter(coord -> fieldModel.getPlayer(coord) == null && !fieldModel.isBlockedForTrickster(coord)).collect(Collectors.toList()));
 
@@ -211,7 +237,11 @@ public class StepTrickster extends AbstractStep {
 						UtilServerDialog.showDialog(getGameState(), new DialogPickUpChoiceParameter(), true);
 						getResult().setNextAction(StepAction.CONTINUE);
 						return;
-					} else if (attemptPickUp) {
+					}
+					if (forGaze) {
+						pushPickUpSequence();
+					}
+					if (attemptPickUp) {
 						publishParameter(new StepParameter(StepParameterKey.ATTEMPT_PICK_UP, true));
 					} else {
 						publishParameter(new StepParameter(StepParameterKey.ATTEMPT_PICK_UP, false));
@@ -225,6 +255,27 @@ public class StepTrickster extends AbstractStep {
 		} else {
 			getResult().setNextAction(StepAction.NEXT_STEP);
 		}
+	}
+
+	private boolean isGazeAttempted(Game game) {
+		ActingPlayer actingPlayer = game.getActingPlayer();
+		Player<?> defender = game.getDefender();
+		return actingPlayer.getPlayerAction() == PlayerAction.GAZE
+			&& defender != null
+			&& defender.getTeam() != actingPlayer.getPlayer().getTeam()
+			&& UtilCards.getSkillWithProperty(actingPlayer.getPlayer(), NamedProperties.inflictsConfusion).isPresent()
+			&& !UtilCards.hasSkillToCancelProperty(actingPlayer.getPlayer(), NamedProperties.inflictsConfusion);
+	}
+
+	/**
+	 * Move sequences do not contain the steps to handle a ball the Trickster player was placed on, so they are pushed
+	 * here, to be executed before the Hypnotic Gaze is resolved.
+	 */
+	private void pushPickUpSequence() {
+		Sequence sequence = new Sequence(getGameState());
+		sequence.add(StepId.PICK_UP, from(StepParameterKey.GOTO_LABEL_ON_FAILURE, IStepLabel.END_MOVING));
+		sequence.add(StepId.CATCH_SCATTER_THROW_IN);
+		getGameState().getStepStack().push(sequence.getSequence());
 	}
 
 	private void leave() {
@@ -256,6 +307,7 @@ public class StepTrickster extends AbstractStep {
 		IServerJsonOption.STATUS.addTo(jsonObject, actionStatus.name());
 		IServerJsonOption.WITH_BALL.addTo(jsonObject, withBall);
 		IServerJsonOption.ATTEMPT_PICK_UP.addTo(jsonObject, attemptPickUp);
+		IServerJsonOption.FOR_GAZE.addTo(jsonObject, forGaze);
 		return jsonObject;
 	}
 
@@ -283,6 +335,7 @@ public class StepTrickster extends AbstractStep {
 		usingBreatheFire = toPrimitive(IServerJsonOption.USING_BREATHE_FIRE.getFrom(source, jsonObject));
 		attemptPickUp = IServerJsonOption.ATTEMPT_PICK_UP.getFrom(source, jsonObject);
 		usingChomp = toPrimitive(IServerJsonOption.USING_CHOMP.getFrom(source, jsonObject));
+		forGaze = toPrimitive(IServerJsonOption.FOR_GAZE.getFrom(source, jsonObject));
 		return this;
 	}
 
