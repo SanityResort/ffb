@@ -10,12 +10,12 @@ public class ChangeList {
 
 	public ChangeList() {
 		versions.add(new VersionChangeList("3.7.0")
+			.addBugfix("Chomp: Using Trickster or Furious Outburst now ends all chomps the player is involved in, both the ones held by them and the ones on them, regardless of where the player is placed")
 		);
 
 		versions.add(new VersionChangeList("3.6.0")
 			.addBugfix("Crushing Blow: Declining Crushing Blow after an armour break logged the armour roll a second time after the injury roll")
 			.addBugfix("Chomp: Client threw an error when hovering over players after (re)loading a game in which a player had used Chomp")
-			.addBugfix("Chomp: Using Trickster or Furious Outburst now ends all chomps the player is involved in, both the ones held by them and the ones on them, regardless of where the player is placed")
 			.addBugfix("Steady Footing: Could be used outside of the player's own activation, e.g. when being blocked, during a pass block or kick-off return, or when hit by a thrown rock")
 			.addBehaviorChange("Passes and bombs: A roll that is a 1 after modifiers is now inaccurate instead of a fumble, a natural 1 or a result of 0 or lower after modifiers is still a fumble. Throw Team-Mate and Kick Team-Mate are not affected")
 			.addBehaviorChange("Grab: Cancels Sidestep of the block target during a Blitz again (November 2026 FAQ), unless disabled via game option. Choosing the push back square is still limited to Block actions")
