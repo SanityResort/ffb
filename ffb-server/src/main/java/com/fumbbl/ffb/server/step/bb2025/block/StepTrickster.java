@@ -25,6 +25,7 @@ import com.fumbbl.ffb.net.NetCommandId;
 import com.fumbbl.ffb.net.commands.ClientCommandFieldCoordinate;
 import com.fumbbl.ffb.net.commands.ClientCommandPickUpChoice;
 import com.fumbbl.ffb.net.commands.ClientCommandUseSkill;
+import com.fumbbl.ffb.report.bb2025.ReportChompRemoved;
 import com.fumbbl.ffb.server.ActionStatus;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.IServerJsonOption;
@@ -236,6 +237,8 @@ public class StepTrickster extends AbstractStep {
 				actionStatus = ActionStatus.SKILL_CHOICE_YES;
 				getGameState().pushCurrentStepOnStack();
 			} else {
+				fieldModel.releaseAllChomps(defender)
+					.forEach((playerId, released) -> getResult().addReport(new ReportChompRemoved(playerId, released)));
 				fieldModel.setPlayerCoordinate(defender, toCoordinate);
 				if (trigger == TricksterTrigger.BLOCK) {
 					publishParameter(new StepParameter(StepParameterKey.DEFENDER_POSITION, toCoordinate));
