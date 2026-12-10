@@ -57,7 +57,6 @@ public enum StepParameterKey {
 	END_TURN, // Boolean
 	FEEDING_ALLOWED, // Boolean
 	FOLLOWUP_CHOICE, // Boolean
-	FOR_GAZE, // Boolean
 	FOUL_DEFENDER_ID, // String
 	FOULER_HAS_BALL, // String
 	GAZE_VICTIM_ID, // String
@@ -146,6 +145,7 @@ public enum StepParameterKey {
 	SUCCESSFUL_PRO, // Boolean
 	TARGET_COORDINATE, // FieldCoordinate
 	TARGET_PLAYER_ID, // String
+	TRICKSTER_TRIGGER, // TricksterTrigger
 	TEAM_ID, // String
 	THROW_IN_COORDINATE, // FieldCoordinate
 	THROWN_PLAYER_COORDINATE, // FieldCoordinate

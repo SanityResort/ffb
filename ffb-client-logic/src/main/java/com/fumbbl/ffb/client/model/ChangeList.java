@@ -10,7 +10,7 @@ public class ChangeList {
 
 	public ChangeList() {
 		versions.add(new VersionChangeList("3.7.0")
-			.addBehaviorChange("Trickster: Can also be used when targeted by Hypnotic Gaze")
+			.addBehaviorChange("Trickster: Can also be used when targeted by Hypnotic Gaze, Black Ink, \"Excuse Me, Are You a Zoat?\" or Look Into My Eyes")
 		);
 
 		versions.add(new VersionChangeList("3.6.0")

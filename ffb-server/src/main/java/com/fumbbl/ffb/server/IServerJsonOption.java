@@ -97,7 +97,6 @@ public interface IServerJsonOption extends IJsonOption {
     JsonStringArrayOption FRIENDS_WITH_REF = new JsonStringArrayOption("friendsWithRef");
     JsonBooleanOption FORCE_GOTO_ON_DISPATCH = new JsonBooleanOption("forceGotoOnDispatch");
     JsonBooleanOption FOLLOWUP_CHOICE = new JsonBooleanOption("followupChoice");
-    JsonBooleanOption FOR_GAZE = new JsonBooleanOption("forGaze");
     JsonStringOption FOUL_DEFENDER_ID = new JsonStringOption("foulDefenderId");
     JsonBooleanOption FOULER_HAS_BALL = new JsonBooleanOption("foulerHasBall");
     JsonStringArrayOption FOULING_FRENZY = new JsonStringArrayOption("foulingFrenzy");
@@ -254,6 +253,8 @@ public interface IServerJsonOption extends IJsonOption {
     JsonBooleanOption USING_TAUNT = new JsonBooleanOption("usingTaunt");
     JsonBooleanOption USING_TENTACLES = new JsonBooleanOption("usingTentacles");
     JsonBooleanOption USING_TRICKSTER = new JsonBooleanOption("usingTrickster");
+    JsonStringOption TRICKSTER_TRIGGER = new JsonStringOption("tricksterTrigger");
+    JsonBooleanOption TRICKSTER_HANDLED = new JsonBooleanOption("tricksterHandled");
     JsonBooleanOption USING_WRESTLE_ATTACKER = new JsonBooleanOption("usingWrestleAttacker");
     JsonBooleanOption USING_WRESTLE_DEFENDER = new JsonBooleanOption("usingWrestleDefender");
     JsonBooleanOption WITH_GAMES_INFO = new JsonBooleanOption("withGamesInfo");
