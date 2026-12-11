@@ -8,6 +8,7 @@ import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.FieldCoordinateBounds;
 import com.fumbbl.ffb.MoveSquare;
 import com.fumbbl.ffb.PlayerAction;
+import com.fumbbl.ffb.PlayerState;
 import com.fumbbl.ffb.RulesCollection;
 import com.fumbbl.ffb.TurnMode;
 import com.fumbbl.ffb.dialog.DialogPickUpChoiceParameter;
@@ -72,6 +73,7 @@ public class StepTrickster extends AbstractStep {
 	private FieldCoordinate toCoordinate;
 	private ActionStatus actionStatus = ActionStatus.WAITING_FOR_SKILL_USE;
 	private Boolean attemptPickUp;
+	private PlayerState oldDefenderState;
 	private TricksterTrigger trigger = TricksterTrigger.BLOCK;
 	private String targetPlayerId;
 
@@ -119,6 +121,9 @@ public class StepTrickster extends AbstractStep {
 					break;
 				case USING_CHOMP:
 					usingChomp = (parameter.getValue() != null) ? (Boolean) parameter.getValue() : false;
+					break;
+				case OLD_DEFENDER_STATE:
+					oldDefenderState = (PlayerState) parameter.getValue();
 					break;
 				default:
 					break;
@@ -239,6 +244,11 @@ public class StepTrickster extends AbstractStep {
 			} else {
 				fieldModel.releaseAllChomps(defender)
 					.forEach((playerId, released) -> getResult().addReport(new ReportChompRemoved(playerId, released)));
+				if (oldDefenderState != null && oldDefenderState.isChomped() && !fieldModel.getPlayerState(defender).isChomped()) {
+					// the stored state is restored during block resolution, it must not bring back the released chomp
+					oldDefenderState = oldDefenderState.changeChomped(false);
+					publishParameter(new StepParameter(StepParameterKey.OLD_DEFENDER_STATE, oldDefenderState));
+				}
 				fieldModel.setPlayerCoordinate(defender, toCoordinate);
 				if (trigger == TricksterTrigger.BLOCK) {
 					publishParameter(new StepParameter(StepParameterKey.DEFENDER_POSITION, toCoordinate));
@@ -327,6 +337,7 @@ public class StepTrickster extends AbstractStep {
 		IServerJsonOption.STATUS.addTo(jsonObject, actionStatus.name());
 		IServerJsonOption.WITH_BALL.addTo(jsonObject, withBall);
 		IServerJsonOption.ATTEMPT_PICK_UP.addTo(jsonObject, attemptPickUp);
+		IServerJsonOption.OLD_DEFENDER_STATE.addTo(jsonObject, oldDefenderState);
 		IServerJsonOption.TRICKSTER_TRIGGER.addTo(jsonObject, trigger.name());
 		IServerJsonOption.TARGET_PLAYER_ID.addTo(jsonObject, targetPlayerId);
 		return jsonObject;
@@ -356,6 +367,7 @@ public class StepTrickster extends AbstractStep {
 		usingBreatheFire = toPrimitive(IServerJsonOption.USING_BREATHE_FIRE.getFrom(source, jsonObject));
 		attemptPickUp = IServerJsonOption.ATTEMPT_PICK_UP.getFrom(source, jsonObject);
 		usingChomp = toPrimitive(IServerJsonOption.USING_CHOMP.getFrom(source, jsonObject));
+		oldDefenderState = IServerJsonOption.OLD_DEFENDER_STATE.getFrom(source, jsonObject);
 		String triggerName = IServerJsonOption.TRICKSTER_TRIGGER.getFrom(source, jsonObject);
 		trigger = StringTool.isProvided(triggerName) ? TricksterTrigger.valueOf(triggerName) : TricksterTrigger.BLOCK;
 		targetPlayerId = IServerJsonOption.TARGET_PLAYER_ID.getFrom(source, jsonObject);
