@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class ChompAfterStandingUpTest {
@@ -63,6 +64,38 @@ public class ChompAfterStandingUpTest {
 		assertChomped(state, chomp(state));
 	}
 
+	@Test
+	public void chompIsNotRolledForChompActionOfPronePlayer() {
+		GameState state = buildState(6, 7, "Monstrous Mouth");
+
+		StepEngine.start(state);
+		StepEngine.respond(state, Commands.selectPlayer(ATTACKER, PlayerAction.CHOMP));
+
+		assertNotChomped(state, chomp(state));
+	}
+
+	@Test
+	public void chompIsNotRolledForBlockActionOfPronePlayer() {
+		GameState state = buildState(6, 7, "Monstrous Mouth");
+
+		StepEngine.start(state);
+		StepEngine.respond(state, Commands.selectPlayer(ATTACKER, PlayerAction.BLOCK));
+
+		assertNotChomped(state, chomp(state));
+	}
+
+	@Test
+	public void chompIsNotRolledForChompActionOfPronePlayerAfterSquigRage() {
+		GameState state = buildState(6, 7, "Monstrous Mouth", "Squig Rage");
+
+		StepEngine.start(state);
+		TestRolls.on(state).general(6);
+		StepEngine.respond(state, Commands.selectPlayer(ATTACKER, PlayerAction.SQUIG_RAGE));
+		StepEngine.respond(state, Commands.selectPlayer(ATTACKER, PlayerAction.CHOMP));
+
+		assertNotChomped(state, chomp(state));
+	}
+
 	private GameState buildState(int movement, int x, String... skills) {
 		return new GameStateBuilder(testServer.getGameState())
 			.withRule("BB2025")
@@ -87,6 +120,16 @@ public class ChompAfterStandingUpTest {
 	private IStep chomp(GameState state) {
 		TestRolls.on(state).general(6);
 		return StepEngine.respond(state, Commands.chomp(ATTACKER, DEFENDER));
+	}
+
+	private void assertNotChomped(GameState state, IStep step) {
+		Game game = state.getGame();
+		Player<?> attacker = game.getPlayerById(ATTACKER);
+		Player<?> defender = game.getPlayerById(DEFENDER);
+
+		assertNotNull(step);
+		assertTrue(game.getFieldModel().notChomped(attacker, defender), "A prone player must not chomp outside a blitz");
+		assertFalse(game.getFieldModel().getPlayerState(defender).isChomped(), "Defender must not be chomped");
 	}
 
 	private void assertChomped(GameState state, IStep step) {
