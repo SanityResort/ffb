@@ -10,6 +10,7 @@ import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.client.factory.LogicPluginFactory;
 import com.fumbbl.ffb.client.net.ClientCommunication;
 import com.fumbbl.ffb.client.state.logic.interaction.InteractionResult;
+import com.fumbbl.ffb.client.state.logic.mixed.KickEmBlitzLogicModule;
 import com.fumbbl.ffb.client.state.logic.plugin.LogicPlugin;
 import com.fumbbl.ffb.client.state.logic.plugin.bb2025.BlockLogicExtensionPlugin;
 import com.fumbbl.ffb.model.ActingPlayer;
@@ -22,6 +23,7 @@ import com.fumbbl.ffb.model.TargetSelectionState;
 import com.fumbbl.ffb.model.Team;
 import com.fumbbl.ffb.skill.bb2025.MonstrousMouth;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -44,7 +46,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 /**
- * A blitzing player with Monstrous Mouth next to the blitz target, using the BB2025 block plugin.
+ * A blitzing player next to the blitz target, which has been nominated unless a test removes the target selection.
  */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -84,102 +86,188 @@ class BlitzLogicModuleTest {
 		given(game.getTurnMode()).willReturn(TurnMode.REGULAR);
 		given(game.getTeamAway()).willReturn(teamAway);
 		doReturn(logicPluginFactory).when(game).getFactory(FactoryType.Factory.LOGIC_PLUGIN);
-		given(logicPluginFactory.forType(LogicPlugin.Type.BLOCK)).willReturn(new BlockLogicExtensionPlugin());
 
-		MonstrousMouth monstrousMouth = new MonstrousMouth();
-		monstrousMouth.postConstruct();
 		attacker = place(ATTACKER_ID, ATTACKER_COORDINATE, PlayerState.MOVING);
-		attacker.addSkill(monstrousMouth);
 		target = opponent(TARGET_ID, TARGET_COORDINATE);
 
 		actingPlayer.setPlayerId(ATTACKER_ID);
 		actingPlayer.setPlayerAction(PlayerAction.BLITZ_MOVE);
 		fieldModel.setTargetSelectionState(new TargetSelectionState(TARGET_ID));
 		fieldModel.add(new DiceDecoration(TARGET_COORDINATE, 1, BlockKind.BLOCK));
-
-		logicModule = new BlitzLogicModule(client);
 	}
 
-	@Test
-	void blockMenuOffersChompForBlitzTarget() {
-		InteractionResult result = logicModule.playerInteraction(target);
+	/**
+	 * The attacker has Monstrous Mouth.
+	 */
+	@Nested
+	class Bb2025 {
 
-		assertEquals(InteractionResult.Kind.SELECT_ACTION, result.getKind());
-		assertTrue(result.getActionContext().getActions().contains(ClientAction.CHOMP));
+		@BeforeEach
+		void setUp() {
+			MonstrousMouth monstrousMouth = new MonstrousMouth();
+			monstrousMouth.postConstruct();
+			attacker.addSkill(monstrousMouth);
+			useBlockPlugin(new BlockLogicExtensionPlugin());
+			logicModule = new BlitzLogicModule(client);
+		}
+
+		@Test
+		void blockMenuOffersChompForBlitzTarget() {
+			InteractionResult result = logicModule.playerInteraction(target);
+
+			assertEquals(InteractionResult.Kind.SELECT_ACTION, result.getKind());
+			assertTrue(result.getActionContext().getActions().contains(ClientAction.CHOMP));
+		}
+
+		@Test
+		void blockMenuDoesNotOfferChompForTargetAlreadyChompedByAttacker() {
+			// another adjacent opponent could still be chomped, which must not matter for the target
+			opponent("otherOpponent", OTHER_OPPONENT_COORDINATE);
+			fieldModel.addChomp(attacker, target);
+
+			InteractionResult result = logicModule.playerInteraction(target);
+
+			assertEquals(InteractionResult.Kind.SELECT_ACTION, result.getKind());
+			assertTrue(result.getActionContext().getActions().contains(ClientAction.BLOCK));
+			assertFalse(result.getActionContext().getActions().contains(ClientAction.CHOMP));
+		}
+
+		@Test
+		void chompHotkeyTargetsBlitzTarget() {
+			Optional<Player<?>> hotkeyTarget = logicModule.blitzTargetFor(ClientAction.CHOMP);
+
+			assertTrue(hotkeyTarget.isPresent());
+			assertSame(target, hotkeyTarget.get());
+		}
+
+		@Test
+		void chompHotkeySendsChompAgainstBlitzTarget() {
+			logicModule.blitzTargetFor(ClientAction.CHOMP).ifPresent(player -> logicModule.perform(player, ClientAction.CHOMP));
+
+			verify(communication).sendBlock(ATTACKER_ID, target, false, false, false, false, true);
+			verify(communication, never()).sendBlock(anyString(), same(attacker), anyBoolean(), anyBoolean(), anyBoolean(),
+				anyBoolean(), anyBoolean());
+		}
+
+		@Test
+		void blockHotkeyTargetsBlitzTarget() {
+			logicModule.blitzTargetFor(ClientAction.BLOCK).ifPresent(player -> logicModule.perform(player, ClientAction.BLOCK));
+
+			verify(communication).sendBlock(ATTACKER_ID, target, false, false, false, false, false);
+		}
+
+		@Test
+		void chompHotkeyHasNoTargetWhenTargetIsAlreadyChomped() {
+			fieldModel.addChomp(attacker, target);
+
+			assertFalse(logicModule.blitzTargetFor(ClientAction.CHOMP).isPresent());
+			assertTrue(logicModule.blitzTargetFor(ClientAction.BLOCK).isPresent());
+		}
+
+		@Test
+		void hotkeyHasNoTargetForBlockActionTheAttackerLacks() {
+			assertFalse(logicModule.blitzTargetFor(ClientAction.STAB).isPresent());
+		}
+
+		@Test
+		void hotkeyHasNoTargetWhenBlitzTargetIsNotAdjacent() {
+			fieldModel.setPlayerCoordinate(target, new FieldCoordinate(13, 7));
+			fieldModel.clearDiceDecorations();
+
+			assertFalse(logicModule.blitzTargetFor(ClientAction.CHOMP).isPresent());
+			assertFalse(logicModule.blitzTargetFor(ClientAction.BLOCK).isPresent());
+		}
+
+		@Test
+		void hotkeyHasNoTargetAfterBlitzBlock() {
+			actingPlayer.setHasBlocked(true);
+
+			assertFalse(logicModule.blitzTargetFor(ClientAction.CHOMP).isPresent());
+		}
+
+		@Test
+		void hotkeyNeverTargetsActingPlayer() {
+			fieldModel.setTargetSelectionState(new TargetSelectionState(ATTACKER_ID));
+
+			assertFalse(logicModule.blitzTargetFor(ClientAction.CHOMP).isPresent());
+			assertFalse(logicModule.blitzTargetFor(ClientAction.BLOCK).isPresent());
+		}
 	}
 
-	@Test
-	void blockMenuDoesNotOfferChompForTargetAlreadyChompedByAttacker() {
-		// another adjacent opponent could still be chomped, which must not matter for the target
-		opponent("otherOpponent", OTHER_OPPONENT_COORDINATE);
-		fieldModel.addChomp(attacker, target);
+	/**
+	 * Both use the mixed block plugin, only BB2020 nominates the blitz target.
+	 */
+	@Nested
+	class Bb2016AndBb2020 {
 
-		InteractionResult result = logicModule.playerInteraction(target);
+		@BeforeEach
+		void setUp() {
+			useBlockPlugin(new com.fumbbl.ffb.client.state.logic.plugin.mixed.BlockLogicExtensionPlugin());
+			logicModule = new BlitzLogicModule(client);
+		}
 
-		assertEquals(InteractionResult.Kind.SELECT_ACTION, result.getKind());
-		assertTrue(result.getActionContext().getActions().contains(ClientAction.BLOCK));
-		assertFalse(result.getActionContext().getActions().contains(ClientAction.CHOMP));
+		@Test
+		void blockHotkeySendsBlockAgainstNominatedBlitzTarget() {
+			logicModule.blitzTargetFor(ClientAction.BLOCK).ifPresent(player -> logicModule.perform(player, ClientAction.BLOCK));
+
+			verify(communication).sendBlock(ATTACKER_ID, target, false, false, false, false, false);
+			verify(communication, never()).sendBlock(anyString(), same(attacker), anyBoolean(), anyBoolean(), anyBoolean(),
+				anyBoolean(), anyBoolean());
+		}
+
+		@Test
+		void hotkeyNeverTargetsActingPlayer() {
+			fieldModel.setTargetSelectionState(new TargetSelectionState(ATTACKER_ID));
+
+			assertFalse(logicModule.blitzTargetFor(ClientAction.BLOCK).isPresent());
+		}
+
+		@Test
+		void blockHotkeyTargetsOnlyBlockableOpponentWithoutNominatedTarget() {
+			fieldModel.setTargetSelectionState(null);
+
+			logicModule.blitzTargetFor(ClientAction.BLOCK).ifPresent(player -> logicModule.perform(player, ClientAction.BLOCK));
+
+			verify(communication).sendBlock(ATTACKER_ID, target, false, false, false, false, false);
+		}
+
+		@Test
+		void blockHotkeyHasNoTargetWithSeveralBlockableOpponentsAndNoNominatedTarget() {
+			fieldModel.setTargetSelectionState(null);
+			opponent("otherOpponent", OTHER_OPPONENT_COORDINATE);
+			fieldModel.add(new DiceDecoration(OTHER_OPPONENT_COORDINATE, 1, BlockKind.BLOCK));
+
+			assertFalse(logicModule.blitzTargetFor(ClientAction.BLOCK).isPresent());
+		}
+
+		@Test
+		void hotkeyHasNoTargetWithoutBlockableOpponentAndNoNominatedTarget() {
+			fieldModel.setTargetSelectionState(null);
+			fieldModel.clearDiceDecorations();
+
+			assertFalse(logicModule.blitzTargetFor(ClientAction.BLOCK).isPresent());
+		}
 	}
 
-	@Test
-	void chompHotkeyTargetsBlitzTarget() {
-		Optional<Player<?>> hotkeyTarget = logicModule.blitzTargetFor(ClientAction.CHOMP);
+	@Nested
+	class KickEmBlitz {
 
-		assertTrue(hotkeyTarget.isPresent());
-		assertSame(target, hotkeyTarget.get());
+		@BeforeEach
+		void setUp() {
+			useBlockPlugin(new BlockLogicExtensionPlugin());
+			actingPlayer.setPlayerAction(PlayerAction.KICK_EM_BLITZ);
+			logicModule = new KickEmBlitzLogicModule(client);
+		}
+
+		@Test
+		void blockHotkeysHaveNoTargetEvenNextToBlockableTarget() {
+			assertFalse(logicModule.blitzTargetFor(ClientAction.BLOCK).isPresent());
+			assertFalse(logicModule.blitzTargetFor(ClientAction.CHAINSAW).isPresent());
+		}
 	}
 
-	@Test
-	void chompHotkeySendsChompAgainstBlitzTarget() {
-		logicModule.blitzTargetFor(ClientAction.CHOMP).ifPresent(player -> logicModule.perform(player, ClientAction.CHOMP));
-
-		verify(communication).sendBlock(ATTACKER_ID, target, false, false, false, false, true);
-		verify(communication, never()).sendBlock(anyString(), same(attacker), anyBoolean(), anyBoolean(), anyBoolean(),
-			anyBoolean(), anyBoolean());
-	}
-
-	@Test
-	void blockHotkeyTargetsBlitzTarget() {
-		logicModule.blitzTargetFor(ClientAction.BLOCK).ifPresent(player -> logicModule.perform(player, ClientAction.BLOCK));
-
-		verify(communication).sendBlock(ATTACKER_ID, target, false, false, false, false, false);
-	}
-
-	@Test
-	void chompHotkeyHasNoTargetWhenTargetIsAlreadyChomped() {
-		fieldModel.addChomp(attacker, target);
-
-		assertFalse(logicModule.blitzTargetFor(ClientAction.CHOMP).isPresent());
-		assertTrue(logicModule.blitzTargetFor(ClientAction.BLOCK).isPresent());
-	}
-
-	@Test
-	void hotkeyHasNoTargetForBlockActionTheAttackerLacks() {
-		assertFalse(logicModule.blitzTargetFor(ClientAction.STAB).isPresent());
-	}
-
-	@Test
-	void hotkeyHasNoTargetWhenBlitzTargetIsNotAdjacent() {
-		fieldModel.setPlayerCoordinate(target, new FieldCoordinate(13, 7));
-		fieldModel.clearDiceDecorations();
-
-		assertFalse(logicModule.blitzTargetFor(ClientAction.CHOMP).isPresent());
-		assertFalse(logicModule.blitzTargetFor(ClientAction.BLOCK).isPresent());
-	}
-
-	@Test
-	void hotkeyHasNoTargetAfterBlitzBlock() {
-		actingPlayer.setHasBlocked(true);
-
-		assertFalse(logicModule.blitzTargetFor(ClientAction.CHOMP).isPresent());
-	}
-
-	@Test
-	void hotkeyNeverTargetsActingPlayer() {
-		fieldModel.setTargetSelectionState(new TargetSelectionState(ATTACKER_ID));
-
-		assertFalse(logicModule.blitzTargetFor(ClientAction.CHOMP).isPresent());
-		assertFalse(logicModule.blitzTargetFor(ClientAction.BLOCK).isPresent());
+	private void useBlockPlugin(LogicPlugin plugin) {
+		given(logicPluginFactory.forType(LogicPlugin.Type.BLOCK)).willReturn(plugin);
 	}
 
 	private RosterPlayer opponent(String id, FieldCoordinate coordinate) {

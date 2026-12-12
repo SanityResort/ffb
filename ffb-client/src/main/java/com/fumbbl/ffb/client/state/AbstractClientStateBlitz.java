@@ -40,7 +40,7 @@ public abstract class AbstractClientStateBlitz<T extends BlitzLogicModule> exten
 	}
 
 	protected boolean blockExtensionKeyPressed(ActionKey actionKey) {
-		return extension.actionKeyPressed(this, actionKey);
+		return extension.actionKeyPressed(this, actionKey, logicModule::blitzTargetFor);
 	}
 
 	@Override
