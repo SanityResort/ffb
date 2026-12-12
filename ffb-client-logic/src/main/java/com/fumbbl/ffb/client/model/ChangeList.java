@@ -14,6 +14,7 @@ public class ChangeList {
 			.addBugfix("Chomp: Using Trickster or Furious Outburst now ends all chomps the player is involved in, both the ones held by them and the ones on them, regardless of where the player is placed")
 			.addBugfix("Diving Tackle: Could be used by players that were chomped or rooted")
 			.addBugfix("Chomp: A blitzing player who had stood up without a roll (MA 3+ or Jump Up) made a regular block instead")
+			.addBugfix("Chomp: The block menu offered Chomp against an opponent the player had already chomped")
 			.addBugfix("Squig Rage: A Ball & Chain player forced to block by Squig Rage was forced to follow up")
 			.addBugfix("Cheering Fans: The tooltip and kick-off description now state that the extra assist applies to the first block in the team's next turn instead of their next block")
 		);
