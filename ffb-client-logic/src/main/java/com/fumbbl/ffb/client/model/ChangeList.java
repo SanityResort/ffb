@@ -15,6 +15,8 @@ public class ChangeList {
 			.addBugfix("Diving Tackle: Could be used by players that were chomped or rooted")
 			.addBugfix("Chomp: A blitzing player who had stood up without a roll (MA 3+ or Jump Up) made a regular block instead")
 			.addBugfix("Chomp: The block menu offered Chomp against an opponent the player had already chomped")
+			.addBugfix("Chomp: The Chomp hotkey had no effect")
+			.addBugfix("Blitz: The hotkeys for Block, Stab, Chainsaw, Projectile Vomit and Breathe Fire were used against the blitzing player instead of the blitz target")
 			.addBugfix("Squig Rage: A Ball & Chain player forced to block by Squig Rage was forced to follow up")
 			.addBugfix("Cheering Fans: The tooltip and kick-off description now state that the extra assist applies to the first block in the team's next turn instead of their next block")
 		);

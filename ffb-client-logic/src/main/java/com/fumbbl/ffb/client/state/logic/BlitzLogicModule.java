@@ -10,12 +10,14 @@ import com.fumbbl.ffb.model.ActingPlayer;
 import com.fumbbl.ffb.model.FieldModel;
 import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.Player;
+import com.fumbbl.ffb.model.TargetSelectionState;
 import com.fumbbl.ffb.model.property.NamedProperties;
 import com.fumbbl.ffb.model.skill.Skill;
 import com.fumbbl.ffb.util.UtilCards;
 import com.fumbbl.ffb.util.UtilPlayer;
 
 import java.util.HashSet;
+import java.util.Optional;
 import java.util.Set;
 
 public class BlitzLogicModule extends MoveLogicModule {
@@ -47,15 +49,43 @@ public class BlitzLogicModule extends MoveLogicModule {
 		if (player == actingPlayer.getPlayer()) {
 			return super.playerInteraction(player);
 		} else {
-			if (UtilPlayer.isNextMoveGoingForIt(game) && !actingPlayer.isGoingForIt()) {
+			if (isGoForItPending(game, actingPlayer)) {
 				return InteractionResult.selectAction(actionContext(actingPlayer));
 			} else {
 				if (!actingPlayer.hasBlocked()) {
-					return extension.playerInteraction(player, true, actingPlayer.getPlayerAction() == PlayerAction.MULTIPLE_BLOCK);
+					return extension.playerInteraction(player, true, isMultiBlock(actingPlayer));
 				}
 			}
 		}
 		return InteractionResult.ignore();
+	}
+
+	/**
+	 * The opponent a block action applies to when it is not chosen for a specific player, e.g. by hotkey: the blitz
+	 * target, provided clicking on it would start the block and offer the action. Never the acting player, as the
+	 * server would let the player block themselves.
+	 */
+	public Optional<Player<?>> blitzTargetFor(ClientAction action) {
+		Game game = client.getGame();
+		ActingPlayer actingPlayer = game.getActingPlayer();
+		TargetSelectionState targetSelectionState = game.getFieldModel().getTargetSelectionState();
+		if (targetSelectionState == null || actingPlayer.hasBlocked() || isGoForItPending(game, actingPlayer)) {
+			return Optional.empty();
+		}
+		Player<?> target = game.getPlayerById(targetSelectionState.getSelectedPlayerId());
+		if (target == null || target == actingPlayer.getPlayer() || !extension.canBlock(target, true)
+			|| !extension.blockActionContext(actingPlayer, target, isMultiBlock(actingPlayer)).getActions().contains(action)) {
+			return Optional.empty();
+		}
+		return Optional.of(target);
+	}
+
+	private boolean isGoForItPending(Game game, ActingPlayer actingPlayer) {
+		return UtilPlayer.isNextMoveGoingForIt(game) && !actingPlayer.isGoingForIt();
+	}
+
+	private boolean isMultiBlock(ActingPlayer actingPlayer) {
+		return actingPlayer.getPlayerAction() == PlayerAction.MULTIPLE_BLOCK;
 	}
 
 	@Override

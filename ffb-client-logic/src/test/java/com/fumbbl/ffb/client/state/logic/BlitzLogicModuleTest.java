@@ -16,6 +16,7 @@ import com.fumbbl.ffb.model.ActingPlayer;
 import com.fumbbl.ffb.model.BlockKind;
 import com.fumbbl.ffb.model.FieldModel;
 import com.fumbbl.ffb.model.Game;
+import com.fumbbl.ffb.model.Player;
 import com.fumbbl.ffb.model.RosterPlayer;
 import com.fumbbl.ffb.model.TargetSelectionState;
 import com.fumbbl.ffb.model.Team;
@@ -28,11 +29,19 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
+import java.util.Optional;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 
 /**
  * A blitzing player with Monstrous Mouth next to the blitz target, using the BB2025 block plugin.
@@ -110,6 +119,67 @@ class BlitzLogicModuleTest {
 		assertEquals(InteractionResult.Kind.SELECT_ACTION, result.getKind());
 		assertTrue(result.getActionContext().getActions().contains(ClientAction.BLOCK));
 		assertFalse(result.getActionContext().getActions().contains(ClientAction.CHOMP));
+	}
+
+	@Test
+	void chompHotkeyTargetsBlitzTarget() {
+		Optional<Player<?>> hotkeyTarget = logicModule.blitzTargetFor(ClientAction.CHOMP);
+
+		assertTrue(hotkeyTarget.isPresent());
+		assertSame(target, hotkeyTarget.get());
+	}
+
+	@Test
+	void chompHotkeySendsChompAgainstBlitzTarget() {
+		logicModule.blitzTargetFor(ClientAction.CHOMP).ifPresent(player -> logicModule.perform(player, ClientAction.CHOMP));
+
+		verify(communication).sendBlock(ATTACKER_ID, target, false, false, false, false, true);
+		verify(communication, never()).sendBlock(anyString(), same(attacker), anyBoolean(), anyBoolean(), anyBoolean(),
+			anyBoolean(), anyBoolean());
+	}
+
+	@Test
+	void blockHotkeyTargetsBlitzTarget() {
+		logicModule.blitzTargetFor(ClientAction.BLOCK).ifPresent(player -> logicModule.perform(player, ClientAction.BLOCK));
+
+		verify(communication).sendBlock(ATTACKER_ID, target, false, false, false, false, false);
+	}
+
+	@Test
+	void chompHotkeyHasNoTargetWhenTargetIsAlreadyChomped() {
+		fieldModel.addChomp(attacker, target);
+
+		assertFalse(logicModule.blitzTargetFor(ClientAction.CHOMP).isPresent());
+		assertTrue(logicModule.blitzTargetFor(ClientAction.BLOCK).isPresent());
+	}
+
+	@Test
+	void hotkeyHasNoTargetForBlockActionTheAttackerLacks() {
+		assertFalse(logicModule.blitzTargetFor(ClientAction.STAB).isPresent());
+	}
+
+	@Test
+	void hotkeyHasNoTargetWhenBlitzTargetIsNotAdjacent() {
+		fieldModel.setPlayerCoordinate(target, new FieldCoordinate(13, 7));
+		fieldModel.clearDiceDecorations();
+
+		assertFalse(logicModule.blitzTargetFor(ClientAction.CHOMP).isPresent());
+		assertFalse(logicModule.blitzTargetFor(ClientAction.BLOCK).isPresent());
+	}
+
+	@Test
+	void hotkeyHasNoTargetAfterBlitzBlock() {
+		actingPlayer.setHasBlocked(true);
+
+		assertFalse(logicModule.blitzTargetFor(ClientAction.CHOMP).isPresent());
+	}
+
+	@Test
+	void hotkeyNeverTargetsActingPlayer() {
+		fieldModel.setTargetSelectionState(new TargetSelectionState(ATTACKER_ID));
+
+		assertFalse(logicModule.blitzTargetFor(ClientAction.CHOMP).isPresent());
+		assertFalse(logicModule.blitzTargetFor(ClientAction.BLOCK).isPresent());
 	}
 
 	private RosterPlayer opponent(String id, FieldCoordinate coordinate) {
