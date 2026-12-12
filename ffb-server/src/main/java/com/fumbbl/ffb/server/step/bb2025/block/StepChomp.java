@@ -83,8 +83,9 @@ public class StepChomp extends AbstractStepWithReRoll {
 		getResult().setNextAction(StepAction.NEXT_STEP);
 		Game game = getGameState().getGame();
 		ActingPlayer actingPlayer = game.getActingPlayer();
-		if (actingPlayer.getPlayer().hasSkillProperty(NamedProperties.canPinPlayers) && usingChomp &&
-			!actingPlayer.isStandingUp()) {
+		// isStandingUp() must not be checked here: it stays set for the rest of the activation if standing up required
+		// no roll (MA 3+ or Jump Up), and a player that stood up during a blitz may chomp as well
+		if (actingPlayer.getPlayer().hasSkillProperty(NamedProperties.canPinPlayers) && usingChomp) {
 			getResult().setNextAction(StepAction.GOTO_LABEL, gotoLabelOnEnd);
 
 			if (ReRolledActions.CHOMP == getReRolledAction()) {

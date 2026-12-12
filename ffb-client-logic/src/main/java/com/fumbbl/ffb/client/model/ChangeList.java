@@ -13,6 +13,7 @@ public class ChangeList {
 			.addBehaviorChange("Trickster: Can also be used when targeted by Hypnotic Gaze, Black Ink, \"Excuse Me, Are You a Zoat?\" or Look Into My Eyes")
 			.addBugfix("Chomp: Using Trickster or Furious Outburst now ends all chomps the player is involved in, both the ones held by them and the ones on them, regardless of where the player is placed")
 			.addBugfix("Diving Tackle: Could be used by players that were chomped or rooted")
+			.addBugfix("Chomp: A blitzing player who had stood up without a roll (MA 3+ or Jump Up) made a regular block instead")
 			.addBugfix("Squig Rage: A Ball & Chain player forced to block by Squig Rage was forced to follow up")
 			.addBugfix("Cheering Fans: The tooltip and kick-off description now state that the extra assist applies to the first block in the team's next turn instead of their next block")
 		);
