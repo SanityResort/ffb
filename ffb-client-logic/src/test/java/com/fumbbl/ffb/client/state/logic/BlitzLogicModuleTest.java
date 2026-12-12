@@ -120,6 +120,17 @@ class BlitzLogicModuleTest {
 		}
 
 		@Test
+		void blockMenuOffersChompForBlitzTargetWhenAttackerFailedTakeRoot() {
+			// the server keeps the action as blitz move after a failed Take Root, the player only becomes rooted
+			fieldModel.setPlayerState(attacker, fieldModel.getPlayerState(attacker).changeRooted(true));
+
+			InteractionResult result = logicModule.playerInteraction(target);
+
+			assertEquals(InteractionResult.Kind.SELECT_ACTION, result.getKind());
+			assertTrue(result.getActionContext().getActions().contains(ClientAction.CHOMP));
+		}
+
+		@Test
 		void blockMenuDoesNotOfferChompForTargetAlreadyChompedByAttacker() {
 			// another adjacent opponent could still be chomped, which must not matter for the target
 			opponent("otherOpponent", OTHER_OPPONENT_COORDINATE);
