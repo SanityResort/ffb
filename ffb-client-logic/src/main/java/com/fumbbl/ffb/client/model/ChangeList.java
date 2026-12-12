@@ -18,6 +18,7 @@ public class ChangeList {
 			.addBugfix("Chomp: The Chomp hotkey had no effect")
 			.addBugfix("Blitz: The hotkeys for Block, Stab, Chainsaw, Projectile Vomit and Breathe Fire were used against the blitzing player instead of the blitz target. In 2016 they apply to the only adjacent opponent that can be blocked")
 			.addBugfix("Kick 'Em: During a Kick 'Em blitz the block hotkeys were used against the blitzing player, they now have no effect there")
+			.addBugfix("Block: The server accepted a block of a player against themselves, e.g. sent by a block hotkey during a block action in 2016 and 2020, and rolled the block dice against the acting player")
 			.addBugfix("Squig Rage: A Ball & Chain player forced to block by Squig Rage was forced to follow up")
 			.addBugfix("Cheering Fans: The tooltip and kick-off description now state that the extra assist applies to the first block in the team's next turn instead of their next block")
 		);
