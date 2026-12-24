@@ -253,13 +253,12 @@ public class GameState implements IModelChangeObserver, IJsonSerializable {
 		this.kickingSwarmers = kickingSwarmers;
 	}
 
+	/**
+	 * Stores the value regardless of the rules version, as coaches join before the game options are loaded. Whether the
+	 * setting applies is decided in {@link #getGameplaySetting(boolean, CommonProperty)}.
+	 */
 	public void setGameplaySetting(boolean home, CommonProperty setting, String value) {
 		Map<String, String> settings = home ? gameplaySettingsHome : gameplaySettingsAway;
-		if (setting == CommonProperty.SETTING_DODGE_BLOCK
-			&& getGame().getOptions().getRulesVersion() != RulesCollection.Rules.BB2025) {
-			settings.remove(setting.getKey());
-			return;
-		}
 		if (value != null) {
 			settings.put(setting.getKey(), value);
 		} else {
@@ -277,7 +276,8 @@ public class GameState implements IModelChangeObserver, IJsonSerializable {
 	}
 
 	/**
-	 * @return the value the coach of the given side sent for the setting, or null if none was received
+	 * @return the value the coach of the given side sent for the setting, or null if none was received or the setting does
+	 * not apply to the rules version of the game
 	 */
 	public String getGameplaySetting(boolean home, CommonProperty setting) {
 		if (setting == CommonProperty.SETTING_DODGE_BLOCK
@@ -484,10 +484,6 @@ public class GameState implements IModelChangeObserver, IJsonSerializable {
 		gameplaySettingsHome.putAll(IServerJsonOption.GAMEPLAY_SETTINGS_HOME.getFrom(source, jsonObject));
 		gameplaySettingsAway.clear();
 		gameplaySettingsAway.putAll(IServerJsonOption.GAMEPLAY_SETTINGS_AWAY.getFrom(source, jsonObject));
-		if (getGame().getOptions().getRulesVersion() != RulesCollection.Rules.BB2025) {
-			gameplaySettingsHome.remove(CommonProperty.SETTING_DODGE_BLOCK.getKey());
-			gameplaySettingsAway.remove(CommonProperty.SETTING_DODGE_BLOCK.getKey());
-		}
 
 		JsonObject passStateObject = IServerJsonOption.PASS_STATE.getFrom(source, jsonObject);
 		if (passStateObject != null) {
