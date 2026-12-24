@@ -22,6 +22,7 @@ public class ChangeList {
 			.addBugfix("Squig Rage: A Ball & Chain player forced to block by Squig Rage was forced to follow up")
 			.addBugfix("Diving Catch: Catching an accurate pass in an adjacent square wrongly applied a -1 modifier")
 			.addBugfix("Cheering Fans: The tooltip and kick-off description now state that the extra assist applies to the first block in the team's next turn instead of their next block")
+			.addBugfix("Dazzling Catching: Catches from hand-offs wrongly generated SPP")
 		);
 
 		versions.add(new VersionChangeList("3.6.0")
