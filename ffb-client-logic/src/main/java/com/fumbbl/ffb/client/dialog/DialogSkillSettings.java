@@ -327,7 +327,7 @@ public class DialogSkillSettings extends Dialog implements ActionListener {
 			descriptions.put(CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK,
 				"Ask after the roll and only if the skill changes the result, so it can be declined."
 					+ (CommonProperty.SETTING_OPTIONAL_ARM_BAR.equals(property)
-					? " If several players could use it on a failed dodge, select one of them or skip it before the roll." : ""));
+					? " If several players could use it on a failed dodge or jump, select one of them or skip it before the roll." : ""));
 			descriptions.put(CommonPropertyValue.SETTING_OPTIONAL_MODIFIER_ASK_ARMOUR_BREAK,
 				"Ask only if the skill would break the armour, use it automatically on the injury roll.");
 		}

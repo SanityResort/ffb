@@ -2,7 +2,7 @@ package com.fumbbl.ffb.server.injury.modification.bb2025.chain;
 
 import com.fumbbl.ffb.injury.InjuryType;
 import com.fumbbl.ffb.injury.bb2025.DropDodgeForSpp;
-import com.fumbbl.ffb.injury.common.DropJump;
+import com.fumbbl.ffb.injury.bb2025.DropJumpForSpp;
 import com.fumbbl.ffb.model.Player;
 import com.fumbbl.ffb.modifiers.ArmorModifier;
 import com.fumbbl.ffb.modifiers.InjuryModifier;
@@ -20,7 +20,7 @@ import java.util.List;
 public class ArmBarChainModification extends OptionalSkillChainModification {
 
 	public ArmBarChainModification() {
-		super(new HashSet<>(Arrays.<Class<? extends InjuryType>>asList(DropDodgeForSpp.class, DropJump.class)));
+		super(new HashSet<>(Arrays.<Class<? extends InjuryType>>asList(DropDodgeForSpp.class, DropJumpForSpp.class)));
 	}
 
 	@Override

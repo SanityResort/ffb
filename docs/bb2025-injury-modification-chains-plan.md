@@ -3,11 +3,10 @@
 Status: **implemented** (steps 1–9; #351 was closed unmerged, the implementation was redone from scratch).
 Deviations from the plan:
 * Iron Hard Skin only blocks chain modifications with the `MODIFIER` effect, re-rolls are still offered.
-* Arm Bar keeps the up front `ARM_BAR` player choice in `StepMoveDodge`; selecting
+* Arm Bar keeps the up front `ARM_BAR` player choice in `StepMoveDodge` and `StepJump`; selecting
   a player uses Arm Bar without asking again, skipping does not use it. With Arm Bar set to ask a single eligible
   player is offered the skill in the tree (no `ArmBarPlayerService`, no deferred choice). Independent of the
-  setting that player is the attacker of a failed dodge, so a casualty not needing Arm Bar still earns SPP.
-  A failed jump offers only the first eligible Arm Bar player.
+  setting that player is the attacker of a failed dodge or jump, so a casualty not needing Arm Bar still earns SPP.
 * The non chain path of the BB2025 injury handling (defender ignoring the first armour break) does not offer
   optional skills, they are not applied there.
 * With `CLAW_DOES_NOT_STACK` and Claws applied by the base evaluation, the other base armour modifiers are
