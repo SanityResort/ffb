@@ -18,6 +18,7 @@ import com.fumbbl.ffb.server.DiceRoller;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.injury.injuryType.ModificationAwareInjuryTypeServer;
+import com.fumbbl.ffb.server.injury.modification.bb2025.chain.OptionalSkillModifierService;
 import com.fumbbl.ffb.util.UtilCards;
 
 import com.eclipsesource.json.JsonObject;
@@ -80,7 +81,7 @@ public class InjuryTypeDropDodgeForSpp extends ModificationAwareInjuryTypeServer
 			injuryContext.setArmorBroken(diceInterpreter.isArmourBroken(gameState, injuryContext));
 		}
 
-		Skill avOrInjModifierSkill = avOrInjModifierSkill(armBarPlayer, defender);
+		Skill avOrInjModifierSkill = automaticModifierSkill(gameState, armBarPlayer, defender);
 
 		if (!injuryContext.isArmorBroken() && avOrInjModifierSkill != null) {
 			avOrInjModifierSkill.getArmorModifiers().forEach(injuryContext::addArmorModifier);
@@ -98,7 +99,7 @@ public class InjuryTypeDropDodgeForSpp extends ModificationAwareInjuryTypeServer
 			injuryContext.setAttackerId(armBarPlayer.getId());
 		}
 
-		Skill avOrInjModifierSkill = avOrInjModifierSkill(armBarPlayer, defender);
+		Skill avOrInjModifierSkill = automaticModifierSkill(gameState, armBarPlayer, defender);
 
 		if (avOrInjModifierSkill != null
 			&& avOrInjModifierSkill.getArmorModifiers().stream().anyMatch(injuryContext::hasArmorModifier)) {
@@ -114,6 +115,23 @@ public class InjuryTypeDropDodgeForSpp extends ModificationAwareInjuryTypeServer
 		}
 
 		setInjury(defender, gameState, diceRoller, injuryContext);
+	}
+
+	@Override
+	public Optional<Player<?>> optionalSkillAttacker(GameState gameState, Player<?> defender, FieldCoordinate fromCoordinate) {
+		Player<?> armBarPlayer = gameState.getGame().getPlayerById(armBarPlayerId);
+		if (new OptionalSkillModifierService().isOptional(gameState, armBarPlayer, avOrInjModifierSkill(armBarPlayer, defender))) {
+			return Optional.of(armBarPlayer);
+		}
+		return Optional.empty();
+	}
+
+	/**
+	 * The Arm Bar applied automatically, i.e. unless its coach chose to be asked for it.
+	 */
+	private Skill automaticModifierSkill(GameState gameState, Player<?> armBarPlayer, Player<?> defender) {
+		return new OptionalSkillModifierService()
+			.unlessOptional(gameState, armBarPlayer, avOrInjModifierSkill(armBarPlayer, defender)).orElse(null);
 	}
 
 	private Skill avOrInjModifierSkill(Player<?> armBarPlayer, Player<?> defender) {
