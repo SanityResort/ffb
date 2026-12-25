@@ -10,7 +10,7 @@ public class ChangeList {
 
 	public ChangeList() {
 		versions.add(new VersionChangeList("3.8.0")
-			.addFeature("Skill settings: Arm Bar can now also be used automatically or offered only when it changes the result")
+			.addFeature("Skill settings: Arm Bar can now also be used automatically or offered only when it changes the result. If several players could use it on a failed dodge, selecting one uses it and skipping the selection does not")
 			.addBugfix("Nerves of Steel: Tackle zones were ignored when intercepting, the skill now only applies to passing and catching")
 		);
 

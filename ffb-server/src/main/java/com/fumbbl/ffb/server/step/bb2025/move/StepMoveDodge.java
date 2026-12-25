@@ -345,7 +345,7 @@ public class StepMoveDodge extends AbstractStepWithReRoll {
 		}
 
 		InjuryTypeServer<?> injuryType = (armBarPlayer != null)
-			? new InjuryTypeDropDodgeForSpp(armBarPlayer)
+			? new InjuryTypeDropDodgeForSpp(armBarPlayer, armBarChoice)
 			: new InjuryTypeDropDodge(false);
 
 		publishParameter(new StepParameter(StepParameterKey.STEADY_FOOTING_CONTEXT, new SteadyFootingContext(injuryType)));

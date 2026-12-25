@@ -4,9 +4,11 @@ import com.fumbbl.ffb.CommonProperty;
 import com.fumbbl.ffb.CommonPropertyValue;
 import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.PlayerAction;
+import com.fumbbl.ffb.PlayerChoiceMode;
 import com.fumbbl.ffb.PlayerState;
 import com.fumbbl.ffb.Weather;
 import com.fumbbl.ffb.dialog.DialogInjuryModificationChoiceParameter;
+import com.fumbbl.ffb.dialog.DialogPlayerChoiceParameter;
 import com.fumbbl.ffb.dialog.DialogSkillUseParameter;
 import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.InjuryModificationOption;
@@ -768,6 +770,52 @@ public class InjuryModificationChainTest {
 		StepEngine.respond(state, useSkill(state, "away1", "Arm Bar", true));
 
 		assertEquals(PlayerState.STUNNED, playerState(state, "home1").getBase());
+	}
+
+	@Test
+	public void selectingOneOfSeveralArmBarPlayersUsesItWithoutAskingAgain() {
+		GameState state = setUpSeveralArmBarPlayers();
+		askFor(state, false, CommonProperty.SETTING_OPTIONAL_ARM_BAR);
+		TestRolls.on(state).general(1).armor(5, 3).injury(2, 2);
+		failDodge(state);
+
+		assertArmBarPlayerChoice(state);
+		StepEngine.respond(state, Commands.playerChoice(PlayerChoiceMode.ARM_BAR, state.getGame().getPlayerById("away2")));
+
+		assertNull(state.getGame().getDialogParameter());
+		assertEquals(PlayerState.STUNNED, playerState(state, "home1").getBase());
+	}
+
+	@Test
+	public void skippingTheSelectionOfSeveralArmBarPlayersDoesNotUseIt() {
+		GameState state = setUpSeveralArmBarPlayers();
+		askFor(state, false, CommonProperty.SETTING_OPTIONAL_ARM_BAR);
+		TestRolls.on(state).general(1).armor(5, 3);
+		failDodge(state);
+
+		assertArmBarPlayerChoice(state);
+		StepEngine.respond(state, Commands.playerChoice(PlayerChoiceMode.ARM_BAR));
+
+		assertNull(state.getGame().getDialogParameter());
+		assertEquals(PlayerState.PRONE, playerState(state, "home1").getBase());
+	}
+
+	private void assertArmBarPlayerChoice(GameState state) {
+		DialogPlayerChoiceParameter dialog = (DialogPlayerChoiceParameter) state.getGame().getDialogParameter();
+		assertEquals(PlayerChoiceMode.ARM_BAR, dialog.getPlayerChoiceMode());
+		assertEquals(2, dialog.getPlayerIds().length);
+		assertEquals(0, dialog.getMinSelects());
+	}
+
+	private GameState setUpSeveralArmBarPlayers() {
+		return new GameStateBuilder(testServer.getGameState())
+			.withRule("BB2025").withWeather(Weather.NICE)
+			.withTeam(true, team -> team
+				.player("home1", player -> player.at(12, 7).stats(6, 3, 3, 5, 9)))
+			.withTeam(false, team -> team
+				.player("away1", player -> player.at(13, 7).stats(6, 3, 3, 5, 8).skill("Arm Bar"))
+				.player("away2", player -> player.at(13, 8).stats(6, 3, 3, 5, 8).skill("Arm Bar")))
+			.build();
 	}
 
 	private void assertArmBarOffered(GameState state) {

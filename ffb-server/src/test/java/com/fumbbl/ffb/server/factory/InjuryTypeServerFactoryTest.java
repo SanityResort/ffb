@@ -130,7 +130,8 @@ class InjuryTypeServerFactoryTest {
 		assertRoundTrip(new InjuryTypeCrowdPush());
 		assertRoundTrip(new InjuryTypeDropGFI());
 		assertFalse(IServerJsonOption.USE_ARM_BAR_MODIFIERS.getFrom(source, assertRoundTrip(new InjuryTypeDropDodge(false))));
-		assertEquals(ARM_BAR_PLAYER_ID, IServerJsonOption.ARM_BAR_PLAYER_ID.getFrom(source, assertRoundTrip(new InjuryTypeDropDodgeForSpp(armBarPlayer))));
+		assertEquals(ARM_BAR_PLAYER_ID, IServerJsonOption.ARM_BAR_PLAYER_ID.getFrom(source, assertRoundTrip(new InjuryTypeDropDodgeForSpp(armBarPlayer, false))));
+		assertTrue(IServerJsonOption.ARM_BAR_CHOICE.getFrom(source, assertRoundTrip(new InjuryTypeDropDodgeForSpp(armBarPlayer, true))));
 		assertEquals(DIVING_TACKLER_ID, divingTacklerId(assertRoundTrip(
 			new com.fumbbl.ffb.server.injury.injuryType.bb2025.InjuryTypeDropJump(divingTackler))));
 	}

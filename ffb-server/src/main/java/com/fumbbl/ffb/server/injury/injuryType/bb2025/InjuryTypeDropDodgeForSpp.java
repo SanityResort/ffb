@@ -31,16 +31,22 @@ import java.util.Optional;
 public class InjuryTypeDropDodgeForSpp extends ModificationAwareInjuryTypeServer<DropDodgeForSpp> {
 
 	private String armBarPlayerId;
+	private boolean armBarChosen;
 
 	/**
 	 * Only used when restoring from json, the Arm Bar player is restored by {@link #initFrom(IFactorySource, JsonValue)}.
 	 */
 	public InjuryTypeDropDodgeForSpp() {
-		this(null);
+		this(null, false);
 	}
 
-	public InjuryTypeDropDodgeForSpp(Player<?> armBarPlayer) {
+	/**
+	 * @param armBarChosen whether the coach already decided to use Arm Bar by selecting the player, it is then applied
+	 *                     without asking again
+	 */
+	public InjuryTypeDropDodgeForSpp(Player<?> armBarPlayer, boolean armBarChosen) {
 		super(new DropDodgeForSpp());
+		this.armBarChosen = armBarChosen;
 		this.armBarPlayerId = armBarPlayer != null ? armBarPlayer.getId() : null;
 	}
 
@@ -48,13 +54,18 @@ public class InjuryTypeDropDodgeForSpp extends ModificationAwareInjuryTypeServer
 	public JsonObject toJsonValue() {
 		JsonObject jsonObject = super.toJsonValue();
 		IServerJsonOption.ARM_BAR_PLAYER_ID.addTo(jsonObject, armBarPlayerId);
+		IServerJsonOption.ARM_BAR_CHOICE.addTo(jsonObject, armBarChosen);
 		return jsonObject;
 	}
 
 	@Override
 	public InjuryTypeDropDodgeForSpp initFrom(IFactorySource source, JsonValue jsonValue) {
 		super.initFrom(source, jsonValue);
-		armBarPlayerId = IServerJsonOption.ARM_BAR_PLAYER_ID.getFrom(source, UtilJson.toJsonObject(jsonValue));
+		JsonObject jsonObject = UtilJson.toJsonObject(jsonValue);
+		armBarPlayerId = IServerJsonOption.ARM_BAR_PLAYER_ID.getFrom(source, jsonObject);
+		if (IServerJsonOption.ARM_BAR_CHOICE.isDefinedIn(jsonObject)) {
+			armBarChosen = IServerJsonOption.ARM_BAR_CHOICE.getFrom(source, jsonObject);
+		}
 		return this;
 	}
 
@@ -120,18 +131,20 @@ public class InjuryTypeDropDodgeForSpp extends ModificationAwareInjuryTypeServer
 	@Override
 	public Optional<Player<?>> optionalSkillAttacker(GameState gameState, Player<?> defender, FieldCoordinate fromCoordinate) {
 		Player<?> armBarPlayer = gameState.getGame().getPlayerById(armBarPlayerId);
-		if (new OptionalSkillModifierService().isOptional(gameState, armBarPlayer, avOrInjModifierSkill(armBarPlayer, defender))) {
-			return Optional.of(armBarPlayer);
-		}
-		return Optional.empty();
+		return isOptional(gameState, armBarPlayer, avOrInjModifierSkill(armBarPlayer, defender))
+			? Optional.of(armBarPlayer) : Optional.empty();
 	}
 
 	/**
-	 * The Arm Bar applied automatically, i.e. unless its coach chose to be asked for it.
+	 * The Arm Bar applied automatically, i.e. unless its coach still has to be asked for it.
 	 */
 	private Skill automaticModifierSkill(GameState gameState, Player<?> armBarPlayer, Player<?> defender) {
-		return new OptionalSkillModifierService()
-			.unlessOptional(gameState, armBarPlayer, avOrInjModifierSkill(armBarPlayer, defender)).orElse(null);
+		Skill skill = avOrInjModifierSkill(armBarPlayer, defender);
+		return isOptional(gameState, armBarPlayer, skill) ? null : skill;
+	}
+
+	private boolean isOptional(GameState gameState, Player<?> armBarPlayer, Skill skill) {
+		return !armBarChosen && new OptionalSkillModifierService().isOptional(gameState, armBarPlayer, skill);
 	}
 
 	private Skill avOrInjModifierSkill(Player<?> armBarPlayer, Player<?> defender) {
