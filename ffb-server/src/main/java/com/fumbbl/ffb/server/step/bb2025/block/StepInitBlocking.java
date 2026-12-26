@@ -30,6 +30,7 @@ import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.StepParameterSet;
 import com.fumbbl.ffb.server.step.UtilServerSteps;
 import com.fumbbl.ffb.server.step.bb2025.BlitzTargetValidator;
+import com.fumbbl.ffb.server.step.bb2025.shared.DeclaredActionReplacement;
 import com.fumbbl.ffb.util.StringTool;
 import com.fumbbl.ffb.util.bb2025.TurnActionLimitService;
 
@@ -59,6 +60,7 @@ public class StepInitBlocking extends AbstractStep {
 	private boolean fEndPlayerAction;
 	private boolean askForBlockKind, publishDefender;
 	private final TurnActionLimitService turnActionLimitService = new TurnActionLimitService();
+	private final DeclaredActionReplacement declaredActionReplacement = new DeclaredActionReplacement();
 
 	public StepInitBlocking(GameState pGameState) {
 		super(pGameState);
@@ -179,6 +181,7 @@ public class StepInitBlocking extends AbstractStep {
 							commandStatus = StepCommandStatus.SKIP_STEP;
 							break;
 						}
+						declaredActionReplacement.prepare(this, actingPlayerCommand.getPlayerId(), actingPlayerCommand.getPlayerAction());
 						UtilServerSteps.changePlayerAction(this, actingPlayerCommand.getPlayerId(),
 							actingPlayerCommand.getPlayerAction(), actingPlayerCommand.isJumping());
 					} else {

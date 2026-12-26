@@ -104,6 +104,7 @@ public final class StepEndSelecting extends AbstractStep {
   private String targetPlayerId;
   private String ballAndChainRrSetting;
   private boolean checkForgo;
+  private final DeclaredActionReplacement declaredActionReplacement = new DeclaredActionReplacement();
 
   public StepEndSelecting(GameState pGameState) {
     super(pGameState);
@@ -255,6 +256,7 @@ public final class StepEndSelecting extends AbstractStep {
         if (bloodlustAction != null) {
           fDispatchPlayerAction = bloodlustAction;
           if (bloodlustAction == PlayerAction.MOVE) {
+            declaredActionReplacement.prepare(this, actingPlayer.getPlayerId(), bloodlustAction);
             UtilServerSteps.changePlayerAction(this, actingPlayer.getPlayerId(), bloodlustAction, false);
           }
         } else if (fDispatchPlayerAction == PlayerAction.BLITZ) {
@@ -266,6 +268,7 @@ public final class StepEndSelecting extends AbstractStep {
         dispatchPlayerAction(fDispatchPlayerAction, bloodlustAction == null || !fDispatchPlayerAction.isMoving());
       } else {
         if ((actingPlayer.getPlayerAction() != null) && !actingPlayer.getPlayerAction().isMoving()) {
+          declaredActionReplacement.prepare(this, actingPlayer.getPlayerId(), PlayerAction.MOVE);
           UtilServerSteps.changePlayerAction(this, actingPlayer.getPlayerId(), PlayerAction.MOVE,
             actingPlayer.isJumping());
         }

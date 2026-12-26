@@ -17,6 +17,7 @@ public class ChangeList {
 			.addBugfix("Nerves of Steel: Tackle zones were ignored when intercepting, the skill now only applies to passing and catching")
 			.addBugfix("Ball & Chain: When failing a rush into an occupied square the block was skipped and the other player only pushed back, now the block is rolled and resolved before the player falls over")
 			.addBugfix("Skill settings: \"Ask for Dodge on Stumble\" was ignored in new games until the settings were saved again or the coach reconnected")
+			.addBugfix("Changing the action of an activated player without deselecting them first (e.g. from Block to Move after a failed Bloodlust roll or with a third party client) did not log the new action and kept showing the block dice")
 );
 
 		versions.add(new VersionChangeList("3.7.0")

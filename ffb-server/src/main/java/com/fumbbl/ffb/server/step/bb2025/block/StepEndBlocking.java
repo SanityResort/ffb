@@ -19,6 +19,7 @@ import com.fumbbl.ffb.server.InjuryResult;
 import com.fumbbl.ffb.server.factory.SequenceGeneratorFactory;
 import com.fumbbl.ffb.server.net.ReceivedCommand;
 import com.fumbbl.ffb.server.step.*;
+import com.fumbbl.ffb.server.step.bb2025.shared.DeclaredActionReplacement;
 import com.fumbbl.ffb.server.step.generator.*;
 import com.fumbbl.ffb.server.util.ServerUtilBlock;
 import com.fumbbl.ffb.server.util.UtilServerDialog;
@@ -61,6 +62,7 @@ public class StepEndBlocking extends AbstractStep {
 	private List<String> knockedDownPlayers = new ArrayList<>(); // will be set for all kinds of blocks
 	private String targetPlayerId;
 	private PlayerState oldDefenderState; // will be set for non-multi blocks incl. special actions
+	private final DeclaredActionReplacement declaredActionReplacement = new DeclaredActionReplacement();
 
 	public StepEndBlocking(GameState pGameState) {
 		super(pGameState);
@@ -236,7 +238,7 @@ public class StepEndBlocking extends AbstractStep {
 				game.getFieldModel().setPlayerState(game.getDefender(), oldDefenderState);
 			}
 			game.setDefenderId(null);
-			ServerUtilBlock.updateDiceDecorations(getGameState());
+			declaredActionReplacement.prepare(this, actingPlayer.getPlayerId(), bloodlustAction);
 			UtilServerSteps.changePlayerAction(this, actingPlayer.getPlayerId(), bloodlustAction, false);
 			moveGenerator.pushSequence(new Move.SequenceParams(getGameState()));
 		} else {

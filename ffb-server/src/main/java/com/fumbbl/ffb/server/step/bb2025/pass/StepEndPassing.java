@@ -27,6 +27,7 @@ import com.fumbbl.ffb.server.step.StepId;
 import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.UtilServerSteps;
+import com.fumbbl.ffb.server.step.bb2025.shared.DeclaredActionReplacement;
 import com.fumbbl.ffb.server.step.generator.EndPlayerAction;
 import com.fumbbl.ffb.server.step.generator.Move;
 import com.fumbbl.ffb.server.step.generator.Pass;
@@ -66,6 +67,7 @@ public final class StepEndPassing extends AbstractStep {
 	private boolean dontDropFumble;
 	private PassingDistance passingDistance;
 	private PlayerAction bloodlustAction;
+	private final DeclaredActionReplacement declaredActionReplacement = new DeclaredActionReplacement();
 
 	public StepEndPassing(GameState pGameState) {
 		super(pGameState);
@@ -164,6 +166,7 @@ public final class StepEndPassing extends AbstractStep {
 		if (actingPlayer.isSufferingBloodLust() && bloodlustAction != null) {
 			actingPlayer.setHasPassed(false);
 			game.setPassCoordinate(null);
+			declaredActionReplacement.prepare(this, actingPlayer.getPlayerId(), bloodlustAction);
 			UtilServerSteps.changePlayerAction(this, actingPlayer.getPlayerId(), bloodlustAction, false);
 			moveGenerator.pushSequence(new Move.SequenceParams(getGameState()));
 			getResult().setNextAction(StepAction.NEXT_STEP);

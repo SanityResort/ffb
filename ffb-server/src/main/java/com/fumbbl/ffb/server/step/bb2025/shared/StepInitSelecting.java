@@ -68,6 +68,7 @@ public final class StepInitSelecting extends AbstractStep {
 	private final TurnActionLimitService turnActionLimitService = new TurnActionLimitService();
 	private final SquigRageService squigRageService = new SquigRageService();
 	private final DeclaredActionChange declaredActionChange = new DeclaredActionChange();
+	private final DeclaredActionReplacement declaredActionReplacement = new DeclaredActionReplacement();
 
 	public StepInitSelecting(GameState pGameState) {
 		super(pGameState);
@@ -145,6 +146,7 @@ public final class StepInitSelecting extends AbstractStep {
 						&& turnActionLimitService.isActionAvailable(game, selectedPlayer, actingPlayerCommand.getPlayerAction())
 						&& squigRageService.requiresRoll(game, selectedPlayer) == (actingPlayerCommand.getPlayerAction() == PlayerAction.SQUIG_RAGE)) {
 						PlayerAction playerAction = actingPlayerCommand.getPlayerAction();
+						declaredActionReplacement.prepare(this, actingPlayerCommand.getPlayerId(), playerAction);
 						if (playerAction == PlayerAction.BLITZ_MOVE && targetSelectionState == null) {
 							fDispatchPlayerAction = PlayerAction.BLITZ_SELECT;
 							UtilServerGame.changeActingPlayer(this, actingPlayerCommand.getPlayerId(), playerAction, actingPlayerCommand.isJumping());
