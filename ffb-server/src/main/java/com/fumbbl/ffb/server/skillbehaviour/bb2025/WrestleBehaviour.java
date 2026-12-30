@@ -5,6 +5,7 @@ import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.PlayerAction;
 import com.fumbbl.ffb.RulesCollection;
 import com.fumbbl.ffb.RulesCollection.Rules;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.SkillUse;
 import com.fumbbl.ffb.dialog.DialogSkillUseParameter;
 import com.fumbbl.ffb.model.ActingPlayer;
@@ -21,7 +22,6 @@ import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.action.block.StepWrestle;
 import com.fumbbl.ffb.server.step.action.block.StepWrestle.StepState;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerInjury;
 import com.fumbbl.ffb.skill.common.Wrestle;
 import com.fumbbl.ffb.util.UtilCards;
@@ -109,8 +109,8 @@ public class WrestleBehaviour extends SkillBehaviour<Wrestle> {
 				boolean wrestlePrevented = actingPlayerIsBlitzing && UtilCards.cancelsSkill(actingPlayer.getPlayer(), skill) && UtilCards.hasSkill(game.getDefender(), skill);
 				if (!state.usingWrestleAttacker && defenderCanUseSkill
 					&& !wrestlePrevented) {
-					UtilServerDialog.showDialog(step.getGameState(), new DialogSkillUseParameter(game.getDefenderId(), skill, 0),
-						true);
+					new TurnDialogService().showDialog(step.getGameState(), new DialogSkillUseParameter(game.getDefenderId(), skill, 0),
+						game.getDefender());
 					return StepAction.CONTINUE;
 				} else {
 					if (wrestlePrevented) {
@@ -127,8 +127,8 @@ public class WrestleBehaviour extends SkillBehaviour<Wrestle> {
 				ActingPlayer actingPlayer = game.getActingPlayer();
 				boolean attackerCanUseSkill = UtilCards.hasSkill(actingPlayer, skill);
 				if (attackerCanUseSkill) {
-					UtilServerDialog.showDialog(step.getGameState(),
-						new DialogSkillUseParameter(actingPlayer.getPlayer().getId(), skill, 0), false);
+					new TurnDialogService().showDialog(step.getGameState(),
+						new DialogSkillUseParameter(actingPlayer.getPlayer().getId(), skill, 0));
 					return StepAction.CONTINUE;
 				} else {
 					state.usingWrestleAttacker = false;

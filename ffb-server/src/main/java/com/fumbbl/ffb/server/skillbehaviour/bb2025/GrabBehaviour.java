@@ -21,7 +21,7 @@ import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.bb2025.block.StepPushback;
 import com.fumbbl.ffb.server.step.bb2025.block.StepPushback.StepState;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.server.util.UtilServerPushback;
 import com.fumbbl.ffb.skill.mixed.Grab;
 import com.fumbbl.ffb.util.ArrayTool;
@@ -75,8 +75,8 @@ public class GrabBehaviour extends SkillBehaviour<Grab> {
 						}
 					}
 					if (state.grabbing == null) {
-						UtilServerDialog.showDialog(step.getGameState(),
-							new DialogSkillUseParameter(actingPlayer.getPlayerId(), skill, 0), false);
+						new TurnDialogService().showDialog(step.getGameState(),
+							new DialogSkillUseParameter(actingPlayer.getPlayerId(), skill, 0));
 						state.grabbing = null;
 					} else {
 						if (state.grabbing) {

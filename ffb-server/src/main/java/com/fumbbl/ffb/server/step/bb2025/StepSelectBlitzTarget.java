@@ -6,6 +6,7 @@ import com.fumbbl.ffb.FactoryType;
 import com.fumbbl.ffb.FieldCoordinateBounds;
 import com.fumbbl.ffb.PlayerState;
 import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.SkillUse;
 import com.fumbbl.ffb.SoundId;
 import com.fumbbl.ffb.TurnMode;
@@ -49,7 +50,6 @@ import com.fumbbl.ffb.server.step.generator.Sequence;
 import com.fumbbl.ffb.server.step.generator.SequenceGenerator;
 import com.fumbbl.ffb.server.step.generator.ThenIStartedBlastin;
 import com.fumbbl.ffb.server.step.generator.Treacherous;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerGame;
 import com.fumbbl.ffb.util.bb2025.SquigRageService;
 
@@ -237,7 +237,7 @@ public class StepSelectBlitzTarget extends AbstractStep {
 		} else if (selectedPlayerId == null) {
 			if (hasStandingOpponents(game)) {
 				game.setTurnMode(TurnMode.SELECT_BLITZ_TARGET);
-				UtilServerDialog.showDialog(getGameState(), new DialogSelectBlitzTargetParameter(), false);
+				new TurnDialogService().showDialog(getGameState(), new DialogSelectBlitzTargetParameter());
 				getResult().setSound(SoundId.CLICK);
 			} else {
 				game.getFieldModel().setTargetSelectionState(new TargetSelectionState().skip());
@@ -250,7 +250,7 @@ public class StepSelectBlitzTarget extends AbstractStep {
 					game.setTurnMode(game.getLastTurnMode());
 					declaredActionChange.returnToActionSelection(this);
 				} else if (squigRageService.hasActedApartFromRoll(game.getActingPlayer()) && !confirmed) {
-					UtilServerDialog.showDialog(getGameState(), new DialogConfirmEndActionParameter(game.getActingTeam().getId(), game.getActingPlayer().getPlayerAction()), false);
+					new TurnDialogService().showDialog(getGameState(), new DialogConfirmEndActionParameter(game.getActingTeam().getId(), game.getActingPlayer().getPlayerAction()));
 				} else {
 					Skill carrySkill = game.getActingPlayer().getPlayer().getSkillWithProperty(NamedProperties.canCarryPartner);
 					if (carrySkill != null && getGameState().getCarriedPlayer() != null) {

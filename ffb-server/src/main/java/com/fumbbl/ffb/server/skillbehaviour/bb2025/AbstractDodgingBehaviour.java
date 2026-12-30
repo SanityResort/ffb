@@ -2,6 +2,7 @@ package com.fumbbl.ffb.server.skillbehaviour.bb2025;
 
 import com.fumbbl.ffb.CommonProperty;
 import com.fumbbl.ffb.CommonPropertyValue;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.SkillUse;
 import com.fumbbl.ffb.dialog.DialogSkillUseParameter;
 import com.fumbbl.ffb.model.Game;
@@ -13,7 +14,6 @@ import com.fumbbl.ffb.server.model.StepModifier;
 import com.fumbbl.ffb.server.step.StepCommandStatus;
 import com.fumbbl.ffb.server.step.bb2025.block.StepBlockDodge;
 import com.fumbbl.ffb.server.step.bb2025.block.StepBlockDodge.StepState;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
 
 public abstract class AbstractDodgingBehaviour<T extends Skill> extends SkillBehaviour<T> {
 	public AbstractDodgingBehaviour(int priority, boolean requireUnusedSkill) {
@@ -46,8 +46,8 @@ public abstract class AbstractDodgingBehaviour<T extends Skill> extends SkillBeh
 				}
 
 				if (state.askForSkill && state.oldDefenderState.hasTacklezones()) {
-					UtilServerDialog.showDialog(step.getGameState(), new DialogSkillUseParameter(game.getDefenderId(), skill, 0,
-						CommonProperty.SETTING_DODGE_BLOCK, CommonPropertyValue.SETTING_DODGE_BLOCK_ALWAYS), true);
+					new TurnDialogService().showDialog(step.getGameState(), new DialogSkillUseParameter(game.getDefenderId(), skill, 0,
+						CommonProperty.SETTING_DODGE_BLOCK, CommonPropertyValue.SETTING_DODGE_BLOCK_ALWAYS), game.getDefender());
 					return true;
 				} else {
 					step.getResult()

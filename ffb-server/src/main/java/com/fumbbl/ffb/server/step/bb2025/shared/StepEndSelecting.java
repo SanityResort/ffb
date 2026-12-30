@@ -50,7 +50,7 @@ import com.fumbbl.ffb.server.step.generator.ThrowKeg;
 import com.fumbbl.ffb.server.step.generator.ThrowTeamMate;
 import com.fumbbl.ffb.server.step.generator.bb2025.MultiBlock;
 import com.fumbbl.ffb.server.step.generator.bb2025.Treacherous;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.util.UtilPlayer;
 
 import java.util.ArrayList;
@@ -241,7 +241,7 @@ public final class StepEndSelecting extends AbstractStep {
   }
 
   private void executeStep() {
-    UtilServerDialog.hideDialog(getGameState());
+    new TurnDialogService().hideDialog(getGameState());
     Game game = getGameState().getGame();
     ActingPlayer actingPlayer = game.getActingPlayer();
     if (fEndTurn || fEndPlayerAction) {

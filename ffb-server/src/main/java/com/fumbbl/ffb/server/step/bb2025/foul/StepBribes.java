@@ -38,7 +38,7 @@ import com.fumbbl.ffb.server.step.StepId;
 import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.StepParameterSet;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.server.util.UtilServerInducementUse;
 import com.fumbbl.ffb.util.StringTool;
 
@@ -125,7 +125,7 @@ public class StepBribes extends AbstractStepWithReRoll {
 	private void executeStep() {
 		Game game = getGameState().getGame();
 		ActingPlayer actingPlayer = game.getActingPlayer();
-		UtilServerDialog.hideDialog(getGameState());
+		new TurnDialogService().hideDialog(getGameState());
 		InducementSet inducementSet = game.isHomePlaying() ? game.getTurnDataHome().getInducementSet() : game.getTurnDataAway().getInducementSet();
 
 		if (fBribesChoice == null) {
@@ -224,7 +224,7 @@ public class StepBribes extends AbstractStepWithReRoll {
 			useBriberyReRoll(game, inducementSet, briberyReRoll.get());
 			return rollArgue(game, actingPlayer, inducementSet, friendsWithTheRef, Optional.empty());
 		} else if (couldReRoll) {
-			UtilServerDialog.showDialog(getGameState(), new DialogBriberyAndCorruptionParameter(game.getActingTeam().getId()), false);
+			new TurnDialogService().showDialog(getGameState(), new DialogBriberyAndCorruptionParameter(game.getActingTeam().getId()));
 			return true;
 		} else if (coachBanned) {
 			game.getTurnData().setCoachBanned(true);
@@ -250,7 +250,7 @@ public class StepBribes extends AbstractStepWithReRoll {
 			Team team = game.isHomePlaying() ? game.getTeamHome() : game.getTeamAway();
 			DialogBribesParameter dialogParameter = new DialogBribesParameter(team.getId(), 1);
 			dialogParameter.addPlayerId(actingPlayer.getPlayerId());
-			UtilServerDialog.showDialog(getGameState(), dialogParameter, false);
+			new TurnDialogService().showDialog(getGameState(), dialogParameter);
 			fBribesChoice = null;
 		}
 	}
@@ -264,7 +264,7 @@ public class StepBribes extends AbstractStepWithReRoll {
 			Team team = game.isHomePlaying() ? game.getTeamHome() : game.getTeamAway();
 			DialogArgueTheCallParameter dialogParameter = new DialogArgueTheCallParameter(team.getId(), true, friendsWithTheRef, biasedRefBonus);
 			dialogParameter.addPlayerId(actingPlayer.getPlayerId());
-			UtilServerDialog.showDialog(getGameState(), dialogParameter, false);
+			new TurnDialogService().showDialog(getGameState(), dialogParameter);
 			fArgueTheCallChoice = null;
 		}
 	}

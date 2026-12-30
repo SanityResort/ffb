@@ -19,7 +19,7 @@ import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.bb2025.shared.StepBloodLust;
 import com.fumbbl.ffb.server.step.bb2025.shared.StepBloodLust.StepState;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.server.util.UtilServerReRoll;
 import com.fumbbl.ffb.skill.mixed.Bloodlust;
 import com.fumbbl.ffb.util.StringTool;
@@ -117,7 +117,7 @@ public class BloodLustBehaviour extends SkillBehaviour<Bloodlust> {
 						.contains(actingPlayer.getPlayerAction())) {
 						boolean changeToMove = Arrays.asList(new PlayerAction[]{VICIOUS_VINES, BLOCK, THROW_BOMB, STAND_UP, MULTIPLE_BLOCK, SECURE_THE_BALL}).contains(actingPlayer.getPlayerAction());
 
-						UtilServerDialog.showDialog(step.getGameState(), new DialogBloodlustActionParameter(changeToMove), false);
+						new TurnDialogService().showDialog(step.getGameState(), new DialogBloodlustActionParameter(changeToMove));
 						step.getResult().setNextAction(StepAction.CONTINUE);
 						state.status = ActionStatus.WAIT_FOR_ACTION_CHANGE;
 					} else {

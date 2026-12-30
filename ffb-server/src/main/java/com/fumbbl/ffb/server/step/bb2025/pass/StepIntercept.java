@@ -9,6 +9,7 @@ import com.fumbbl.ffb.RangeRuler;
 import com.fumbbl.ffb.ReRollSource;
 import com.fumbbl.ffb.ReRolledActions;
 import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.SkillUse;
 import com.fumbbl.ffb.SoundId;
 import com.fumbbl.ffb.TurnMode;
@@ -46,7 +47,6 @@ import com.fumbbl.ffb.server.step.StepParameterSet;
 import com.fumbbl.ffb.server.step.mixed.pass.state.PassState;
 import com.fumbbl.ffb.server.util.OfferedSkillService;
 import com.fumbbl.ffb.server.util.ReRollRequest;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerReRoll;
 import com.fumbbl.ffb.server.util.bb2025.InterceptionModifierSelectionService;
 import com.fumbbl.ffb.server.util.bb2025.ReRollModifierChoiceDialogParameterFactory;
@@ -233,9 +233,9 @@ public final class StepIntercept extends AbstractStepWithReRoll {
 						.filter(Optional::isPresent).map(Optional::get).findFirst();
 
 					if (foundSkill.isPresent()) {
-						UtilServerDialog.showDialog(getGameState(), new DialogInterceptionParameter(game.getThrowerId(), foundSkill.get(), 'o'), true);
+						new TurnDialogService().showDialog(getGameState(), new DialogInterceptionParameter(game.getThrowerId(), foundSkill.get(), 'o'), game.getOtherTeam(game.findTeam(game.getThrower())));
 					} else {
-						UtilServerDialog.showDialog(getGameState(), new DialogInterceptionParameter(game.getThrowerId()), true);
+						new TurnDialogService().showDialog(getGameState(), new DialogInterceptionParameter(game.getThrowerId()), game.getOtherTeam(game.findTeam(game.getThrower())));
 					}
 					state.setOldTurnMode(game.getTurnMode());
 					game.setTurnMode(TurnMode.INTERCEPTION);

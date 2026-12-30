@@ -34,6 +34,7 @@ import com.fumbbl.ffb.server.step.UtilServerSteps;
 import com.fumbbl.ffb.server.step.generator.Select;
 import com.fumbbl.ffb.server.step.generator.SequenceGenerator;
 import com.fumbbl.ffb.server.util.UtilServerPlayerMove;
+import com.fumbbl.ffb.server.util.bb2025.TurnClockService;
 import com.fumbbl.ffb.util.ArrayTool;
 import com.fumbbl.ffb.util.UtilPlayer;
 
@@ -210,6 +211,7 @@ public class StepPassBlock extends AbstractStep {
 				if (fOldTurnMode != TurnMode.DUMP_OFF) {
 					game.setHomePlaying(!game.isHomePlaying());
 				}
+				new TurnClockService().update(getGameState());
 
 				// remove the move squares of the last pass blocker, the interrupted action of a dump-off continues
 				game.getFieldModel().clearMoveSquares();
@@ -256,6 +258,8 @@ public class StepPassBlock extends AbstractStep {
 					game.setTurnMode(TurnMode.PASS_BLOCK);
 					game.setHomePlaying(!game.isHomePlaying());
 				}
+				// the clock only runs while the pass blockers belong to the coach whose turn it is
+				new TurnClockService().update(getGameState());
 				currentMove = game.getActingPlayer().getCurrentMove();
 				isGoingForIt = game.getActingPlayer().isGoingForIt();
 				fOldActingPlayerState = game.getActingPlayer().getOldPlayerState();

@@ -4,6 +4,7 @@ import com.fumbbl.ffb.PlayerAction;
 import com.fumbbl.ffb.PlayerState;
 import com.fumbbl.ffb.RulesCollection;
 import com.fumbbl.ffb.RulesCollection.Rules;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.SkillUse;
 import com.fumbbl.ffb.dialog.DialogSkillUseParameter;
 import com.fumbbl.ffb.model.ActingPlayer;
@@ -18,7 +19,6 @@ import com.fumbbl.ffb.server.step.StepCommandStatus;
 import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.bb2025.block.StepPushback;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.skill.common.StandFirm;
 import com.fumbbl.ffb.util.UtilCards;
 import com.fumbbl.ffb.util.UtilPlayer;
@@ -64,8 +64,8 @@ public class StandFirmBehaviour extends SkillBehaviour<StandFirm> {
 				if (UtilCards.hasSkill(state.defender, skill)
 					&& state.standingFirm.getOrDefault(state.defender.getId(), true)) {
 					if (!state.standingFirm.containsKey(state.defender.getId())) {
-						UtilServerDialog.showDialog(step.getGameState(),
-							new DialogSkillUseParameter(state.defender.getId(), skill, 0), true);
+						new TurnDialogService().showDialog(step.getGameState(),
+							new DialogSkillUseParameter(state.defender.getId(), skill, 0), state.defender);
 					} else {
 						state.doPush = true;
 						state.pushbackStack.clear();

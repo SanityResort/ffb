@@ -12,6 +12,7 @@ import com.fumbbl.ffb.ReRollSource;
 import com.fumbbl.ffb.ReRolledAction;
 import com.fumbbl.ffb.ReRolledActions;
 import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.SkillUse;
 import com.fumbbl.ffb.dialog.DialogSkillUseParameter;
 import com.fumbbl.ffb.factory.IFactorySource;
@@ -41,7 +42,6 @@ import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.StepParameterSet;
 import com.fumbbl.ffb.server.util.UtilServerCatchScatterThrowIn;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerReRoll;
 import com.fumbbl.ffb.util.StringTool;
 import com.fumbbl.ffb.util.UtilCards;
@@ -214,9 +214,9 @@ public class StepMoveBallAndChain extends AbstractStepWithReRoll {
 					if (askForReRoll) {
 						ReRollSource reRollSource = UtilCards.getUnusedRerollSource(actingPlayer, RE_ROLLED_ACTION);
 						if (reRollSource != null) {
-							UtilServerDialog.showDialog(getGameState(), new DialogSkillUseParameter(actingPlayer.getPlayerId(),
+							new TurnDialogService().showDialog(getGameState(), new DialogSkillUseParameter(actingPlayer.getPlayerId(),
 								reRollSource.getSkill(game), 0, CommonProperty.SETTING_RE_ROLL_BALL_AND_CHAIN,
-								CommonPropertyValue.SETTING_RE_ROLL_BALL_AND_CHAIN_ALWAYS), false);
+								CommonPropertyValue.SETTING_RE_ROLL_BALL_AND_CHAIN_ALWAYS));
 							return;
 						}
 						askForReRoll = ((GameOptionBoolean) game.getOptions().getOptionWithDefault(GameOptionId.ALLOW_BALL_AND_CHAIN_RE_ROLL)).isEnabled();

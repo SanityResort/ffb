@@ -8,6 +8,7 @@ import com.fumbbl.ffb.PlayerState;
 import com.fumbbl.ffb.ReRolledAction;
 import com.fumbbl.ffb.RulesCollection;
 import com.fumbbl.ffb.RulesCollection.Rules;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.SoundId;
 import com.fumbbl.ffb.dialog.DialogPlayerChoiceParameter;
 import com.fumbbl.ffb.dialog.DialogSkillUseParameter;
@@ -45,7 +46,6 @@ import com.fumbbl.ffb.server.step.mixed.shared.StepAnimalSavagery.StepState;
 import com.fumbbl.ffb.server.step.bb2025.command.AnimalSavageryCancelActionCommand;
 import com.fumbbl.ffb.server.step.bb2025.command.AnimalSavageryControlCommand;
 import com.fumbbl.ffb.server.step.bb2025.command.StandingUpCommand;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerInjury;
 import com.fumbbl.ffb.server.util.UtilServerPlayerMove;
 import com.fumbbl.ffb.server.util.UtilServerReRoll;
@@ -143,10 +143,9 @@ public class AnimalSavageryBehaviour extends SkillBehaviour<AnimalSavagery> {
 							if (UtilCards.hasUnusedSkillWithProperty(actingPlayer, NamedProperties.canLashOutAgainstOpponents)) {
 								Set<Player<?>> adjacentOpponents = adjacentTargets(game, opponentTeam, fieldModel, playerCoordinate);
 								if (!adjacentOpponents.isEmpty()) {
-									UtilServerDialog.showDialog(step.getGameState(),
+									new TurnDialogService().showDialog(step.getGameState(),
 										new DialogSkillUseParameter(actingPlayer.getPlayerId(),
-											actingPlayer.getPlayer().getSkillWithProperty(NamedProperties.canLashOutAgainstOpponents), 0),
-										false);
+											actingPlayer.getPlayer().getSkillWithProperty(NamedProperties.canLashOutAgainstOpponents), 0));
 									return false;
 								}
 							}
@@ -190,9 +189,9 @@ public class AnimalSavageryBehaviour extends SkillBehaviour<AnimalSavagery> {
 								lashOut(game, step, players.stream().findFirst().get(), state);
 							} else {
 								state.playerIds = players.stream().map(Player::getId).collect(Collectors.toSet());
-								UtilServerDialog.showDialog(step.getGameState(),
+								new TurnDialogService().showDialog(step.getGameState(),
 									new DialogPlayerChoiceParameter(game.getActingTeam().getId(), PlayerChoiceMode.ANIMAL_SAVAGERY,
-										state.playerIds.toArray(new String[0]), null, 1, 1), false);
+										state.playerIds.toArray(new String[0]), null, 1, 1));
 							}
 						}
 					}

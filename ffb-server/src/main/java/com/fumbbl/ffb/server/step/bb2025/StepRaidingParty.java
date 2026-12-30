@@ -10,6 +10,7 @@ import com.fumbbl.ffb.MoveSquare;
 import com.fumbbl.ffb.PlayerChoiceMode;
 import com.fumbbl.ffb.PlayerState;
 import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.SkillUse;
 import com.fumbbl.ffb.SoundId;
 import com.fumbbl.ffb.TurnMode;
@@ -40,7 +41,6 @@ import com.fumbbl.ffb.server.step.StepParameterSet;
 import com.fumbbl.ffb.server.step.UtilServerSteps;
 import com.fumbbl.ffb.server.step.generator.Sequence;
 import com.fumbbl.ffb.server.util.ServerUtilBlock;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerPlayerMove;
 import com.fumbbl.ffb.util.ArrayTool;
 import com.fumbbl.ffb.util.StringTool;
@@ -185,8 +185,8 @@ public class StepRaidingParty extends AbstractStep {
 				if (eligiblePlayers.size() == 1) {
 					playerId = eligiblePlayers.get(0).getId();
 				} else {
-					UtilServerDialog.showDialog(getGameState(),
-						new DialogPlayerChoiceParameter(game.getActingTeam().getId(), PlayerChoiceMode.RAIDING_PARTY, eligiblePlayers.toArray(new Player<?>[0]), null, 1), false);
+					new TurnDialogService().showDialog(getGameState(),
+						new DialogPlayerChoiceParameter(game.getActingTeam().getId(), PlayerChoiceMode.RAIDING_PARTY, eligiblePlayers.toArray(new Player<?>[0]), null, 1));
 					List<FieldCoordinate> eligibleSquares = eligiblePlayers.stream().flatMap(player -> findSquares(game, player).stream()).collect(Collectors.toList());
 					prepareClientData(game, eligibleSquares);
 					return;

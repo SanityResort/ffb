@@ -21,7 +21,7 @@ import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.mixed.StepUnchannelledFury;
 import com.fumbbl.ffb.server.step.mixed.StepUnchannelledFury.StepState;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.server.util.UtilServerReRoll;
 import com.fumbbl.ffb.skill.mixed.UnchannelledFury;
 import com.fumbbl.ffb.util.UtilCards;
@@ -71,7 +71,7 @@ public class UnchannelledFuryBehaviour extends SkillBehaviour<UnchannelledFury> 
 							doRoll = false;
 							Skill furySkill = UtilCards.getUnusedSkillWithProperty(actingPlayer, NamedProperties.canPerformTwoBlocksAfterFailedFury);
 							if (furySkill != null && playerAction == PlayerAction.BLOCK) {
-								UtilServerDialog.showDialog(step.getGameState(), new DialogSkillUseParameter(actingPlayer.getPlayerId(), furySkill, 0), true);
+								new TurnDialogService().showDialog(step.getGameState(), new DialogSkillUseParameter(actingPlayer.getPlayerId(), furySkill, 0));
 								return false;
 							} else {
 								status = ActionStatus.FAILURE;
@@ -102,7 +102,7 @@ public class UnchannelledFuryBehaviour extends SkillBehaviour<UnchannelledFury> 
 							} else {
 								Skill furySkill = UtilCards.getUnusedSkillWithProperty(actingPlayer, NamedProperties.canPerformTwoBlocksAfterFailedFury);
 								if (furySkill != null && playerAction != null && playerAction.isBlockOrSpecialAction()) {
-									UtilServerDialog.showDialog(step.getGameState(), new DialogSkillUseParameter(actingPlayer.getPlayerId(), furySkill, 0), true);
+									new TurnDialogService().showDialog(step.getGameState(), new DialogSkillUseParameter(actingPlayer.getPlayerId(), furySkill, 0));
 									status = ActionStatus.WAITING_FOR_SKILL_USE;
 								} else {
 									cancelPlayerAction(step);

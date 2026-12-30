@@ -75,6 +75,7 @@ class StepSteadyFootingTest {
 		StepStack stepStack = mock(StepStack.class);
 
 		when(gameState.getGame()).thenReturn(game);
+		when(game.getTeamHome()).thenReturn(team);
 		when(gameState.getServer()).thenReturn(server);
 		when(server.getDebugLog()).thenReturn(mock(DebugLog.class));
 		when(gameState.getPassState()).thenReturn(passState);

@@ -8,7 +8,6 @@ import com.fumbbl.ffb.dialog.DialogPlayerChoiceParameter;
 import com.fumbbl.ffb.model.ActingPlayer;
 import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.Player;
-import com.fumbbl.ffb.model.Team;
 import com.fumbbl.ffb.net.commands.ClientCommandUseSkill;
 import com.fumbbl.ffb.report.mixed.ReportTentaclesShadowingRoll;
 import com.fumbbl.ffb.server.DiceInterpreter;
@@ -20,7 +19,7 @@ import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.mixed.move.StepTentacles;
 import com.fumbbl.ffb.server.step.mixed.move.StepTentacles.StepState;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.server.util.UtilServerPlayerMove;
 import com.fumbbl.ffb.server.util.UtilServerReRoll;
 import com.fumbbl.ffb.skill.common.Tentacles;
@@ -45,7 +44,7 @@ public class TentaclesBehaviour extends SkillBehaviour<Tentacles> {
 			public boolean handleExecuteStepHook(StepTentacles step, StepState state) {
 				Game game = step.getGameState().getGame();
 				ActingPlayer actingPlayer = game.getActingPlayer();
-				UtilServerDialog.hideDialog(step.getGameState());
+				new TurnDialogService().hideDialog(step.getGameState());
 				if (state.usingTentacles == null) {
 					if (actingPlayer.isDodging() || actingPlayer.isJumping()) {
 						Player<?>[] playerArray = UtilPlayer.findAdjacentOpposingPlayersWithSkill(game, state.coordinateFrom, skill,
@@ -67,10 +66,9 @@ public class TentaclesBehaviour extends SkillBehaviour<Tentacles> {
 								}
 								descriptionArray[i] = description.toString();
 							}
-							Team actingTeam = game.isHomePlaying() ? game.getTeamHome() : game.getTeamAway();
-							UtilServerDialog.showDialog(step.getGameState(),
+							new TurnDialogService().showDialog(step.getGameState(),
 									new DialogPlayerChoiceParameter(teamId, PlayerChoiceMode.TENTACLES, playerArray, descriptionArray, 1),
-									!actingTeam.getId().equals(teamId));
+									game.getTeamById(teamId));
 						} else {
 							state.usingTentacles = false;
 						}

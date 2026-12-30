@@ -26,8 +26,8 @@ import com.fumbbl.ffb.server.step.generator.IllCarryYou;
 import com.fumbbl.ffb.server.step.generator.Select;
 import com.fumbbl.ffb.server.step.generator.SequenceGenerator;
 import com.fumbbl.ffb.server.step.mixed.pass.state.PassState;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.server.util.ServerUtilBlock;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerGame;
 import com.fumbbl.ffb.server.util.UtilServerPlayerMove;
 import com.fumbbl.ffb.util.StringTool;
@@ -187,7 +187,7 @@ public final class StepInitSelecting extends AbstractStep {
 							&& (unusedBlitz || unusedGaze)
 							&& (actingPlayer.getCurrentMove() == 0 || onlyMarkedAsStandingUp)) {
 							if (targetSelectionState.isCommitted()) {
-								UtilServerDialog.showDialog(getGameState(), new DialogConfirmEndActionParameter(game.getActingTeam().getId(), actingPlayer.getPlayerAction()), false);
+								new TurnDialogService().showDialog(getGameState(), new DialogConfirmEndActionParameter(game.getActingTeam().getId(), actingPlayer.getPlayerAction()));
 								commandStatus = StepCommandStatus.SKIP_STEP;
 							} else {
 								if (actingPlayer.getPlayerAction().isBlitzing()) {

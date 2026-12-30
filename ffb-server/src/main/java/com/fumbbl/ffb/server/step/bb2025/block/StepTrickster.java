@@ -10,6 +10,8 @@ import com.fumbbl.ffb.MoveSquare;
 import com.fumbbl.ffb.PlayerAction;
 import com.fumbbl.ffb.PlayerState;
 import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.server.util.bb2025.TurnClockService;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.TurnMode;
 import com.fumbbl.ffb.dialog.DialogPickUpChoiceParameter;
 import com.fumbbl.ffb.dialog.DialogSkillUseParameter;
@@ -42,7 +44,6 @@ import com.fumbbl.ffb.server.step.StepParameterSet;
 import com.fumbbl.ffb.server.step.UtilServerSteps;
 import com.fumbbl.ffb.server.step.generator.Sequence;
 import com.fumbbl.ffb.server.util.ServerUtilBlock;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerGame;
 import com.fumbbl.ffb.server.util.UtilServerPlayerMove;
 import com.fumbbl.ffb.util.StringTool;
@@ -147,7 +148,7 @@ public class StepTrickster extends AbstractStep {
 			if (pReceivedCommand.getId() == NetCommandId.CLIENT_PICK_UP_CHOICE) {
 				ClientCommandPickUpChoice pickUpChoice = (ClientCommandPickUpChoice) pReceivedCommand.getCommand();
 				attemptPickUp = pickUpChoice.isChoicePickUp();
-				UtilServerDialog.hideDialog(getGameState());
+				new TurnDialogService().hideDialog(getGameState());
 			}
 			commandStatus = StepCommandStatus.EXECUTE_STEP;
 
@@ -162,7 +163,7 @@ public class StepTrickster extends AbstractStep {
 
 								usingTrickster = useSkillCommand.isSkillUsed();
 								commandStatus = StepCommandStatus.EXECUTE_STEP;
-								UtilServerDialog.hideDialog(getGameState());
+								new TurnDialogService().hideDialog(getGameState());
 							}
 						}
 						break;
@@ -219,8 +220,8 @@ public class StepTrickster extends AbstractStep {
 					return;
 				}
 
-				UtilServerDialog.showDialog(getGameState(), new DialogSkillUseParameter(defender.getId(),
-					defender.getSkillWithProperty(NamedProperties.canMoveBeforeBeingBlocked), 0), true);
+				new TurnDialogService().showDialog(getGameState(), new DialogSkillUseParameter(defender.getId(),
+					defender.getSkillWithProperty(NamedProperties.canMoveBeforeBeingBlocked), 0), defender);
 
 			} else {
 				getResult().setNextAction(StepAction.NEXT_STEP);
@@ -228,6 +229,7 @@ public class StepTrickster extends AbstractStep {
 		} else if (usingTrickster) {
 			if (toCoordinate == null) {
 				lastTurnMode = game.getTurnMode();
+				new TurnClockService().pause(getGameState());
 				game.setTurnMode(TurnMode.TRICKSTER);
 				game.setHomePlaying(!game.isHomePlaying());
 				fieldModel.clearMoveSquares();
@@ -260,7 +262,7 @@ public class StepTrickster extends AbstractStep {
 				UtilServerGame.syncGameModel(this);
 				if (!withBall && toCoordinate.equals(fieldModel.getBallCoordinate()) && fieldModel.isBallMoving()) {
 					if (attemptPickUp == null) {
-						UtilServerDialog.showDialog(getGameState(), new DialogPickUpChoiceParameter(), true);
+						new TurnDialogService().showDialog(getGameState(), new DialogPickUpChoiceParameter(), defender);
 						getResult().setNextAction(StepAction.CONTINUE);
 						return;
 					}
@@ -310,6 +312,7 @@ public class StepTrickster extends AbstractStep {
 		fieldModel.clearMoveSquares();
 		game.setHomePlaying(!game.isHomePlaying());
 		game.setTurnMode(lastTurnMode);
+		new TurnClockService().update(getGameState());
 		if (trigger == TricksterTrigger.STAR_PLAYER_RULE) {
 			// the acting player may continue the action after the special rule, so restore the cleared move squares
 			UtilServerPlayerMove.updateMoveSquares(getGameState(), game.getActingPlayer().isJumping());

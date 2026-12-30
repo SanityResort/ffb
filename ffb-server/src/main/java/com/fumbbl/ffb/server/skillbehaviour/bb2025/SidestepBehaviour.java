@@ -18,9 +18,9 @@ import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.bb2025.block.StepPushback;
 import com.fumbbl.ffb.server.step.bb2025.block.StepPushback.StepState;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
+import com.fumbbl.ffb.server.util.bb2025.TurnClockService;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.server.util.UtilServerPushback;
-import com.fumbbl.ffb.server.util.UtilServerTimer;
 import com.fumbbl.ffb.skill.mixed.Grab;
 import com.fumbbl.ffb.skill.bb2025.Sidestep;
 import com.fumbbl.ffb.util.UtilCards;
@@ -63,8 +63,8 @@ public class SidestepBehaviour extends SkillBehaviour<Sidestep> {
 					|| !state.pushbackStack.isEmpty() && playerState.hasTacklezones())
 				) {
 					if (!state.sideStepping.containsKey(state.defender.getId())) {
-						UtilServerDialog.showDialog(step.getGameState(),
-							new DialogSkillUseParameter(state.defender.getId(), skill, 0), true);
+						new TurnDialogService().showDialog(step.getGameState(),
+							new DialogSkillUseParameter(state.defender.getId(), skill, 0), state.defender);
 					} else {
 						if (state.sideStepping.get(state.defender.getId())) {
 							state.pushbackMode = PushbackMode.SIDE_STEP;
@@ -82,7 +82,7 @@ public class SidestepBehaviour extends SkillBehaviour<Sidestep> {
 							fieldModel.add(state.pushbackSquares);
 							if ((sideStepHomePlayer && !game.isHomePlaying()) || (!sideStepHomePlayer && game.isHomePlaying())) {
 								game.setWaitingForOpponent(true);
-								UtilServerTimer.stopTurnTimer(step.getGameState(), System.currentTimeMillis());
+								new TurnClockService().pause(step.getGameState());
 							}
 						}
 						step.publishParameter(new StepParameter(StepParameterKey.STARTING_PUSHBACK_SQUARE, null));

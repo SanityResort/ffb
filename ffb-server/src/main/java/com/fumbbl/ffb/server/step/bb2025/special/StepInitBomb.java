@@ -7,6 +7,7 @@ import com.fumbbl.ffb.Direction;
 import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.FieldCoordinateBounds;
 import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.SkillUse;
 import com.fumbbl.ffb.dialog.DialogSkillUseParameter;
 import com.fumbbl.ffb.factory.IFactorySource;
@@ -35,7 +36,6 @@ import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.StepParameterSet;
 import com.fumbbl.ffb.server.util.UtilServerCatchScatterThrowIn;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.util.StringTool;
 import com.fumbbl.ffb.util.UtilCards;
 
@@ -165,7 +165,7 @@ public final class StepInitBomb extends AbstractStep {
         if (fCatcherId != null) {
             if (explodeSkill != null) {
                 if (explodeSkillUsed == null) {
-                    UtilServerDialog.showDialog(getGameState(), new DialogSkillUseParameter(actingPlayer.getPlayerId(), explodeSkill, 0), false);
+                    new TurnDialogService().showDialog(getGameState(), new DialogSkillUseParameter(actingPlayer.getPlayerId(), explodeSkill, 0));
                     return;
                 }
             } else if (explodeSkillUsed == null) {

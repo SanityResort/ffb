@@ -61,7 +61,7 @@ import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.StepParameterSet;
 import com.fumbbl.ffb.server.step.UtilServerSteps;
 import com.fumbbl.ffb.server.step.generator.Sequence;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.server.util.UtilServerGame;
 import com.fumbbl.ffb.server.util.UtilServerInducementUse;
 import com.fumbbl.ffb.server.util.UtilServerInjury;
@@ -241,7 +241,7 @@ public class StepApothecary extends AbstractStep {
 				case CLIENT_KEYWORD_SELECTION:
 					if (fInjuryResult != null &&
 						fInjuryResult.injuryContext().getApothecaryStatus() == ApothecaryStatus.WAIT_FOR_GETTING_EVEN) {
-						UtilServerDialog.hideDialog(getGameState());
+						new TurnDialogService().hideDialog(getGameState());
 						ClientCommandKeywordSelection commandKeywordSelection =
 							(ClientCommandKeywordSelection) pReceivedCommand.getCommand();
 						List<Keyword> keywords = commandKeywordSelection.getKeywords();
@@ -252,7 +252,7 @@ public class StepApothecary extends AbstractStep {
 					}
 					break;
 				case CLIENT_POSITION_SELECTION:
-					UtilServerDialog.hideDialog(getGameState());
+					new TurnDialogService().hideDialog(getGameState());
 					ClientCommandPositionSelection commandPositionSelection =
 						(ClientCommandPositionSelection) pReceivedCommand.getCommand();
 					commandStatus = StepCommandStatus.SKIP_STEP;
@@ -311,7 +311,7 @@ public class StepApothecary extends AbstractStep {
 			return;
 		}
 
-		UtilServerDialog.hideDialog(getGameState());
+		new TurnDialogService().hideDialog(getGameState());
 
 		Game game = getGameState().getGame();
 		String defenderId = fInjuryResult.injuryContext().getDefenderId();
@@ -332,8 +332,8 @@ public class StepApothecary extends AbstractStep {
 				} else {
 					Optional<InducementType> inducementType = regenerationInducementType();
 					if (inducementType.isPresent()) {
-						game.setDialogParameter(new DialogUseInducementParameter(player.getTeam().getId(),
-							new InducementType[]{inducementType.get()}));
+						new TurnDialogService().showDialog(getGameState(),
+							new DialogUseInducementParameter(player.getTeam().getId(), new InducementType[]{inducementType.get()}), player);
 						fInjuryResult.injuryContext().setApothecaryStatus(ApothecaryStatus.WAIT_FOR_IGOR_USE);
 						getResult().setNextAction(StepAction.CONTINUE);
 						return;
@@ -368,11 +368,11 @@ public class StepApothecary extends AbstractStep {
 						// a knocked out player can be given the pastries instead, they are offered in the same dialog
 						InducementType knockoutReserveInducement = knockoutReserveService
 							.inducementFor(fInjuryResult, getTurnData().getInducementSet()).orElse(null);
-						UtilServerDialog.showDialog(getGameState(),
+						new TurnDialogService().showDialog(getGameState(),
 							new DialogUseApothecaryParameter(defenderId,
 								fInjuryResult.injuryContext().getPlayerState(), fInjuryResult.injuryContext().getSeriousInjury(),
 								apothecaryTypes, knockoutReserveInducement),
-							true);
+							game.getPlayerById(defenderId));
 						fInjuryResult.injuryContext().setApothecaryStatus(ApothecaryStatus.WAIT_FOR_APOTHECARY_USE);
 						getResult().setNextAction(StepAction.CONTINUE);
 						return;
@@ -438,9 +438,9 @@ public class StepApothecary extends AbstractStep {
 					if (availableKeywords.size() == 1) {
 						pushGettingEven(defenderId, keywords.get(0));
 					} else {
-						UtilServerDialog.showDialog(getGameState(),
+						new TurnDialogService().showDialog(getGameState(),
 							new DialogSelectKeywordParameter(defenderId, keywords, KeywordChoiceMode.GETTING_EVEN, 1, 1),
-							!game.getActingTeam().hasPlayer(defender));
+							defender);
 
 						fInjuryResult.injuryContext().setApothecaryStatus(ApothecaryStatus.WAIT_FOR_GETTING_EVEN);
 						getResult().setNextAction(StepAction.CONTINUE);
@@ -463,10 +463,10 @@ public class StepApothecary extends AbstractStep {
 							injuryMechanic.raisePositions(raisingTeam).stream().map(RosterPosition::getId)
 								.collect(Collectors.toList());
 
-						UtilServerDialog.showDialog(getGameState(),
+						new TurnDialogService().showDialog(getGameState(),
 							new DialogSelectPositionParameter(raisePositionIds, PositionChoiceMode.RAISE_DEAD, 1, 1,
 								raisingTeam.getId()),
-							true);
+							raisingTeam);
 
 						getResult().setNextAction(StepAction.CONTINUE);
 					}
@@ -596,11 +596,11 @@ public class StepApothecary extends AbstractStep {
 					newInjuryResult.injuryContext().getPlayerState(), newInjuryResult.injuryContext().getSeriousInjury(),
 					newInjuryResult.injuryContext().getOriginalSeriousInjury(), fInjuryResult.injuryContext().casualtyModifiers));
 			if (apothecaryChoice) {
-				UtilServerDialog.showDialog(getGameState(),
+				new TurnDialogService().showDialog(getGameState(),
 					new DialogApothecaryChoiceParameter(defender.getId(), fInjuryResult.injuryContext().getPlayerState(),
 						fInjuryResult.injuryContext().getSeriousInjury(), newInjuryResult.injuryContext().getPlayerState(),
 						newInjuryResult.injuryContext().getSeriousInjury()),
-					true);
+					defender);
 			}
 		}
 		if (!apothecaryChoice) {

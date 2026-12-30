@@ -4,6 +4,7 @@ import com.fumbbl.ffb.FactoryType.Factory;
 import com.fumbbl.ffb.PlayerChoiceMode;
 import com.fumbbl.ffb.RulesCollection;
 import com.fumbbl.ffb.RulesCollection.Rules;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.SkillUse;
 import com.fumbbl.ffb.dialog.DialogPlayerChoiceParameter;
 import com.fumbbl.ffb.factory.DodgeModifierFactory;
@@ -23,7 +24,6 @@ import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.action.move.StepDivingTackle;
 import com.fumbbl.ffb.server.step.action.move.StepDivingTackle.StepState;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.bb2025.DodgeModifierSelectionService;
 import com.fumbbl.ffb.skill.mixed.DivingTackle;
 import com.fumbbl.ffb.util.ArrayTool;
@@ -92,8 +92,8 @@ public class DivingTackleBehaviour extends SkillBehaviour<DivingTackle> {
 			private void promptForDT(Game game, StepDivingTackle step, Player<?>[] divingTacklers, String[] descriptions,
 															 StepState state) {
 				String teamId = game.isHomePlaying() ? game.getTeamAway().getId() : game.getTeamHome().getId();
-				UtilServerDialog.showDialog(step.getGameState(), new DialogPlayerChoiceParameter(teamId,
-					PlayerChoiceMode.DIVING_TACKLE, divingTacklers, descriptions, 1), true);
+				new TurnDialogService().showDialog(step.getGameState(), new DialogPlayerChoiceParameter(teamId,
+					PlayerChoiceMode.DIVING_TACKLE, divingTacklers, descriptions, 1), game.getOtherTeam(game.getActingTeam()));
 				state.usingDivingTackle = null;
 			}
 

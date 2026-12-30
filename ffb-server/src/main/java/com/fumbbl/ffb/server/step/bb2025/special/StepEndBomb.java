@@ -27,6 +27,7 @@ import com.fumbbl.ffb.server.step.generator.Move;
 import com.fumbbl.ffb.server.step.generator.Pass;
 import com.fumbbl.ffb.server.step.generator.SequenceGenerator;
 import com.fumbbl.ffb.server.step.mixed.pass.state.PassState;
+import com.fumbbl.ffb.server.util.bb2025.TurnClockService;
 
 /**
  * Final step of the bomb sequence. Consumes all expected stepParameters.
@@ -155,6 +156,8 @@ public final class StepEndBomb extends AbstractStep {
 			((Pass) factory.forName(SequenceGenerator.Type.Pass.name()))
 				.pushSequence(new Pass.SequenceParams(getGameState(), null));
 		}
+		// the opponent may have caught the bomb and throws it next, or the turn continues after they did
+		new TurnClockService().update(getGameState());
 		// stop immediate re-throwing of the bomb
 		if (removePassCoordinate) {
 			game.setPassCoordinate(null);

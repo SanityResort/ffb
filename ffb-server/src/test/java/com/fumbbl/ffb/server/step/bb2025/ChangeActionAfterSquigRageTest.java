@@ -87,6 +87,7 @@ class ChangeActionAfterSquigRageTest {
 		Player<?> squig = mock(Player.class);
 
 		when(gameState.getGame()).thenReturn(game);
+		when(game.getTurnMode()).thenReturn(TurnMode.REGULAR);
 		when(gameState.getStepStack()).thenReturn(stepStack);
 		when(gameState.getPassState()).thenReturn(passState);
 		when(gameState.getServer()).thenReturn(server);

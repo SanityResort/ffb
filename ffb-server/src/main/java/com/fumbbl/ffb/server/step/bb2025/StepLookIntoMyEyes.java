@@ -7,6 +7,7 @@ import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.ReRolledAction;
 import com.fumbbl.ffb.ReRolledActions;
 import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.SkillUse;
 import com.fumbbl.ffb.SoundId;
 import com.fumbbl.ffb.dialog.DialogInformationOkayParameter;
@@ -32,7 +33,6 @@ import com.fumbbl.ffb.server.step.StepParameterSet;
 import com.fumbbl.ffb.server.step.generator.EndPlayerAction;
 import com.fumbbl.ffb.server.step.generator.Select;
 import com.fumbbl.ffb.server.step.generator.SequenceGenerator;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerReRoll;
 import com.fumbbl.ffb.util.StringTool;
 import com.fumbbl.ffb.util.UtilCards;
@@ -159,7 +159,7 @@ public class StepLookIntoMyEyes extends AbstractStepWithReRoll {
 			EndPlayerAction endActionGenerator = (EndPlayerAction) getGameState().getGame().getFactory(FactoryType.Factory.SEQUENCE_GENERATOR).forName(SequenceGenerator.Type.EndPlayerAction.name());
 			endActionGenerator.pushSequence(new EndPlayerAction.SequenceParams(getGameState(), false, endPlayerAction, endTurn));
 		} else {
-			UtilServerDialog.showDialog(getGameState(), new DialogInformationOkayParameter("Look Into My Eyes", "Look Into My Eyes failed, you may continue your action", false), false);
+			new TurnDialogService().showDialog(getGameState(), new DialogInformationOkayParameter("Look Into My Eyes", "Look Into My Eyes failed, you may continue your action", false));
 			if (pushSelect) {
 				Select generator = (Select) getGameState().getGame().getFactory(FactoryType.Factory.SEQUENCE_GENERATOR).forName(SequenceGenerator.Type.Select.name());
 				generator.pushSequence(new Select.SequenceParams(getGameState(), true));

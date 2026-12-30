@@ -3,6 +3,7 @@ package com.fumbbl.ffb.server.step.bb2025.special;
 import com.eclipsesource.json.JsonObject;
 import com.eclipsesource.json.JsonValue;
 import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.SkillUse;
 import com.fumbbl.ffb.dialog.DialogSkillUseParameter;
 import com.fumbbl.ffb.factory.IFactorySource;
@@ -25,7 +26,6 @@ import com.fumbbl.ffb.server.step.StepCommandStatus;
 import com.fumbbl.ffb.server.step.StepId;
 import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.util.UtilCards;
 
 
@@ -102,8 +102,8 @@ public final class StepRecheckExplodeSkill extends AbstractStep {
 			Skill explodeSkill = UtilCards.getUnusedSkillWithProperty(actingPlayer, NamedProperties.canForceBombExplosion);
 			if (explodeSkill != null) {
 				if (explodeSkillUsed == null) {
-					UtilServerDialog.showDialog(getGameState(),
-						new DialogSkillUseParameter(actingPlayer.getPlayerId(), explodeSkill, 0), false);
+					new TurnDialogService().showDialog(getGameState(),
+						new DialogSkillUseParameter(actingPlayer.getPlayerId(), explodeSkill, 0));
 					return;
 				}
 			} else if (explodeSkillUsed == null) {

@@ -29,6 +29,8 @@ public class ChangeList {
 			.addBugfix("Concession: The server did not verify that the answer was sent by the coach who requested the concession, the opponent could close any open dialog this way")
 			.addBugfix("Sending a skill that has no effect on the server shut down the match")
 			.addBugfix("Blitz: The server accepted a block against a different player than the declared blitz target")
+			.addBugfix("Turn timer: Now keeps running during all dialogs of the coach whose turn it is, e.g. for Mighty Blow, Claws, their own apothecary, red dice blocks or the follow-up after a declined Fend")
+			.addBugfix("Turn timer: Now pauses whenever the opponent has to decide, e.g. for regeneration inducements, Safe Pair of Hands, Trickster, On the Ball or Pick Me Up")
 );
 
 		versions.add(new VersionChangeList("3.7.0")

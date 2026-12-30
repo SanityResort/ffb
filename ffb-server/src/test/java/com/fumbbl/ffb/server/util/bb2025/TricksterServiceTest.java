@@ -1,5 +1,7 @@
 package com.fumbbl.ffb.server.util.bb2025;
 
+import com.fumbbl.ffb.TurnMode;
+import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.Player;
 import com.fumbbl.ffb.model.property.NamedProperties;
 import com.fumbbl.ffb.server.GameState;
@@ -47,6 +49,9 @@ class TricksterServiceTest {
 	@BeforeEach
 	void setUp() {
 		gameState = mock(GameState.class);
+		Game game = mock(Game.class);
+		when(gameState.getGame()).thenReturn(game);
+		when(game.getTurnMode()).thenReturn(TurnMode.REGULAR);
 		stepFactory = mock(StepFactory.class);
 		stepStack = mock(StepStack.class);
 		tricksterStep = mock(IStep.class);

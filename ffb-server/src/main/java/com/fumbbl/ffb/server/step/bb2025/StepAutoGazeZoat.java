@@ -7,6 +7,7 @@ import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.PlayerChoiceMode;
 import com.fumbbl.ffb.PlayerState;
 import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.SkillUse;
 import com.fumbbl.ffb.SoundId;
 import com.fumbbl.ffb.dialog.DialogPlayerChoiceParameter;
@@ -31,7 +32,6 @@ import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterSet;
 import com.fumbbl.ffb.server.step.UtilServerSteps;
 import com.fumbbl.ffb.server.util.ServerUtilBlock;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerPlayerMove;
 import com.fumbbl.ffb.server.util.bb2025.TricksterService;
 import com.fumbbl.ffb.util.StringTool;
@@ -163,8 +163,8 @@ public class StepAutoGazeZoat extends AbstractStep {
 				}
 				getResult().addReport(new ReportSkillUse(actingPlayer.getPlayerId(), skill, true, SkillUse.DISTRACT_OPPONENT));
 
-				UtilServerDialog.showDialog(getGameState(),
-					new DialogPlayerChoiceParameter(game.getActingTeam().getId(), PlayerChoiceMode.AUTO_GAZE_ZOAT, eligiblePlayers.toArray(new Player<?>[0]), null, 1), false);
+				new TurnDialogService().showDialog(getGameState(),
+					new DialogPlayerChoiceParameter(game.getActingTeam().getId(), PlayerChoiceMode.AUTO_GAZE_ZOAT, eligiblePlayers.toArray(new Player<?>[0]), null, 1));
 				getResult().setNextAction(StepAction.CONTINUE);
 				return;
 			}

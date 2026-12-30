@@ -4,6 +4,7 @@ import com.fumbbl.ffb.BlockResult;
 import com.fumbbl.ffb.PlayerAction;
 import com.fumbbl.ffb.RulesCollection;
 import com.fumbbl.ffb.RulesCollection.Rules;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.SkillUse;
 import com.fumbbl.ffb.dialog.DialogSkillUseParameter;
 import com.fumbbl.ffb.model.ActingPlayer;
@@ -19,7 +20,6 @@ import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.action.block.StepJuggernaut;
 import com.fumbbl.ffb.server.step.action.block.StepJuggernaut.StepState;
 import com.fumbbl.ffb.server.step.action.block.UtilBlockSequence;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.skill.bb2025.Juggernaut;
 import com.fumbbl.ffb.util.UtilCards;
 
@@ -41,11 +41,11 @@ public class JuggernautBehaviour extends SkillBehaviour<Juggernaut> {
 			public boolean handleExecuteStepHook(StepJuggernaut step, StepState state) {
 				Game game = step.getGameState().getGame();
 				ActingPlayer actingPlayer = game.getActingPlayer();
-				UtilServerDialog.hideDialog(step.getGameState());
+				new TurnDialogService().hideDialog(step.getGameState());
 				if ((PlayerAction.BLITZ == actingPlayer.getPlayerAction()) && UtilCards.hasSkill(actingPlayer, skill)) {
 					if (state.usingJuggernaut == null) {
-						UtilServerDialog.showDialog(step.getGameState(),
-							new DialogSkillUseParameter(actingPlayer.getPlayer().getId(), skill, 0), false);
+						new TurnDialogService().showDialog(step.getGameState(),
+							new DialogSkillUseParameter(actingPlayer.getPlayer().getId(), skill, 0));
 					} else {
 						if (state.usingJuggernaut) {
 							step.getResult()

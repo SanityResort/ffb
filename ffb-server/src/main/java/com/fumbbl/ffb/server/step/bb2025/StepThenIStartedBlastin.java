@@ -38,6 +38,7 @@ import com.fumbbl.ffb.server.step.UtilServerSteps;
 import com.fumbbl.ffb.server.step.bb2025.shared.DeclaredActionChange;
 import com.fumbbl.ffb.server.util.UtilServerInjury;
 import com.fumbbl.ffb.server.util.UtilServerReRoll;
+import com.fumbbl.ffb.server.util.bb2025.TurnClockService;
 import com.fumbbl.ffb.util.UtilCards;
 import com.fumbbl.ffb.util.UtilPlayer;
 
@@ -73,6 +74,7 @@ public class StepThenIStartedBlastin extends AbstractStepWithReRoll {
 						stepCommandStatus = StepCommandStatus.EXECUTE_STEP;
 					} else {
 						game.setHomePlaying(!game.isHomePlaying());
+						new TurnClockService().update(getGameState());
 						FieldCoordinate throwerCoordinate = game.getFieldModel().getPlayerCoordinate(actingPlayer.getPlayer());
 						FieldCoordinate targetCoordinate = game.getFieldModel().getPlayerCoordinate(game.getDefender());
 						getResult().setAnimation(new Animation(AnimationType.THROW_KEG,
@@ -176,6 +178,7 @@ public class StepThenIStartedBlastin extends AbstractStepWithReRoll {
 			hitPlayer(hitPlayer);
 		} else {
 			game.setHomePlaying(!game.isHomePlaying());
+			new TurnClockService().update(getGameState());
 			getResult().setNextAction(StepAction.CONTINUE);
 			getResult().setSound(SoundId.QUESTION);
 		}

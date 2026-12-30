@@ -30,7 +30,7 @@ import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.StepParameterSet;
 import com.fumbbl.ffb.server.step.UtilServerSteps;
 import com.fumbbl.ffb.server.step.bb2025.shared.DeclaredActionChange;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.util.StringTool;
 import com.fumbbl.ffb.util.UtilCards;
 import com.fumbbl.ffb.util.bb2025.TurnActionLimitService;
@@ -163,7 +163,7 @@ public class StepInitPunt extends AbstractStep {
 				puntToCrowd = false;
 			}
 			if (puntToCrowd == null) {
-				UtilServerDialog.showDialog(getGameState(), new DialogPuntToCrowdParameter(), false);
+				new TurnDialogService().showDialog(getGameState(), new DialogPuntToCrowdParameter());
 				getResult().setNextAction(StepAction.CONTINUE);
 			} else if (puntToCrowd) {
 				publishParameter(new StepParameter(StepParameterKey.TOUCHBACK, true));

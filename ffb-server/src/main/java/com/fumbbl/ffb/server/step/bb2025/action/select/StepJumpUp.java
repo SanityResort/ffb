@@ -7,6 +7,7 @@ import com.fumbbl.ffb.FactoryType.Factory;
 import com.fumbbl.ffb.PlayerState;
 import com.fumbbl.ffb.ReRolledActions;
 import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.SkillUse;
 import com.fumbbl.ffb.dialog.DialogReRollModifierChoiceParameter;
 import com.fumbbl.ffb.factory.IFactorySource;
@@ -31,7 +32,6 @@ import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.StepParameterSet;
 import com.fumbbl.ffb.server.util.OfferedSkillService;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerReRoll;
 import com.fumbbl.ffb.util.StringTool;
 
@@ -155,7 +155,7 @@ public final class StepJumpUp extends AbstractStepWithReRoll {
 		PlayerState playerState = game.getFieldModel().getPlayerState(player);
 		state.awaitingRescue = false;
 		state.endPlayerAction = true;
-		UtilServerDialog.hideDialog(getGameState());
+		new TurnDialogService().hideDialog(getGameState());
 		game.getFieldModel().setPlayerState(player, playerState.changeBase(PlayerState.PRONE).changeActive(false));
 		publishParameter(new StepParameter(StepParameterKey.END_PLAYER_ACTION, true));
 		getResult().setNextAction(StepAction.GOTO_LABEL, state.goToLabelOnFailure);
@@ -186,7 +186,7 @@ public final class StepJumpUp extends AbstractStepWithReRoll {
 			state.reRollUsed = true;
 			state.roll = 0;
 		}
-		UtilServerDialog.hideDialog(getGameState());
+		new TurnDialogService().hideDialog(getGameState());
 		getGameState().executeStepHooks(this, state);
 	}
 

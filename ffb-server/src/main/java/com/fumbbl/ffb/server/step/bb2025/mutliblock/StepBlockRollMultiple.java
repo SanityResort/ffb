@@ -15,6 +15,7 @@ import com.fumbbl.ffb.ReRollSources;
 import com.fumbbl.ffb.ReRolledAction;
 import com.fumbbl.ffb.ReRolledActions;
 import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.SoundId;
 import com.fumbbl.ffb.dialog.DialogOpponentBlockSelectionPropertiesParameter;
 import com.fumbbl.ffb.dialog.DialogReRollBlockForTargetsPropertiesParameter;
@@ -56,7 +57,6 @@ import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.StepParameterSet;
 import com.fumbbl.ffb.server.step.generator.Sequence;
 import com.fumbbl.ffb.server.util.ServerUtilBlock;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerGame;
 import com.fumbbl.ffb.server.util.UtilServerReRoll;
 import com.fumbbl.ffb.util.StringTool;
@@ -310,8 +310,8 @@ public class StepBlockRollMultiple extends AbstractStep {
 
 		if (state.attackerTeamSelects) {
 			if (unselected.stream().anyMatch(BlockRollProperties::isOwnChoice) || anyReRollLeft) {
-				UtilServerDialog.showDialog(getGameState(),
-					createAttackerDialogParameter(actingPlayer.getPlayer(), state.blockRolls), false);
+				new TurnDialogService().showDialog(getGameState(),
+					createAttackerDialogParameter(actingPlayer.getPlayer(), state.blockRolls));
 			} else {
 				state.attackerTeamSelects = false;
 			}
@@ -321,7 +321,7 @@ public class StepBlockRollMultiple extends AbstractStep {
 				state.blockRolls.stream().filter(roll -> !roll.isOwnChoice()).collect(Collectors.toList());
 			if (unselected.stream().anyMatch(roll -> !roll.isOwnChoice())) {
 				Team otherTeam = game.getOtherTeam(game.getActingTeam());
-				UtilServerDialog.showDialog(getGameState(), createDefenderDialogParameter(otherTeam, defender), true);
+				new TurnDialogService().showDialog(getGameState(), createDefenderDialogParameter(otherTeam, defender), otherTeam);
 			} else {
 				nextStep();
 			}

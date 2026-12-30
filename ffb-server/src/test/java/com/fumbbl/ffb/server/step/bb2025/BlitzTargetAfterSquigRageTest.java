@@ -82,6 +82,7 @@ class BlitzTargetAfterSquigRageTest {
 		Team team = mock(Team.class);
 
 		when(gameState.getGame()).thenReturn(game);
+		when(game.getTurnMode()).thenReturn(TurnMode.REGULAR);
 		when(game.getFieldModel()).thenReturn(fieldModel);
 		when(game.getActingTeam()).thenReturn(team);
 		when(game.getLastTurnMode()).thenReturn(TurnMode.REGULAR);

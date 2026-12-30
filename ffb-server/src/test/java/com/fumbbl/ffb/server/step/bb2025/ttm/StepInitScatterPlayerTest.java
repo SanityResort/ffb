@@ -6,6 +6,7 @@ import com.fumbbl.ffb.IDialogParameter;
 import com.fumbbl.ffb.MoveSquare;
 import com.fumbbl.ffb.PlayerState;
 import com.fumbbl.ffb.SkillUse;
+import com.fumbbl.ffb.TurnMode;
 import com.fumbbl.ffb.dialog.DialogSkillUseParameter;
 import com.fumbbl.ffb.factory.DirectionFactory;
 import com.fumbbl.ffb.factory.IFactorySource;
@@ -17,6 +18,7 @@ import com.fumbbl.ffb.model.ActingPlayer;
 import com.fumbbl.ffb.model.FieldModel;
 import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.Player;
+import com.fumbbl.ffb.model.Team;
 import com.fumbbl.ffb.model.skill.Skill;
 import com.fumbbl.ffb.net.commands.ClientCommandUseSkill;
 import com.fumbbl.ffb.report.IReport;
@@ -105,6 +107,11 @@ class StepInitScatterPlayerTest {
 		FantasyFootballServer server = mock(FantasyFootballServer.class);
 
 		when(gameState.getGame()).thenReturn(game);
+		when(game.getTurnMode()).thenReturn(TurnMode.REGULAR);
+		Team team = mock(Team.class);
+		when(team.hasPlayer(any())).thenReturn(true);
+		when(game.getActingTeam()).thenReturn(team);
+		when(game.getTeamHome()).thenReturn(team);
 		when(gameState.getDiceRoller()).thenReturn(diceRoller);
 		when(gameState.getServer()).thenReturn(server);
 		when(server.getDebugLog()).thenReturn(mock(DebugLog.class));
