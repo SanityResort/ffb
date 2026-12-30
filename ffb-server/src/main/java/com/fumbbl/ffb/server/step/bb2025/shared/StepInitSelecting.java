@@ -521,6 +521,15 @@ public final class StepInitSelecting extends AbstractStep {
 			GameCache gameCache = getGameState().getServer().getGameCache();
 			gameCache.queueDbUpdate(getGameState(), true);
 		}
+		if (isWaitingDespiteTimeout() && onTimeoutEnforced() == StepCommandStatus.EXECUTE_STEP) {
+			executeStep();
+		}
+	}
+
+	@Override
+	protected StepCommandStatus onTimeoutEnforced() {
+		// executing the step evaluates the enforced timeout
+		return StepCommandStatus.EXECUTE_STEP;
 	}
 
 	private void executeStep() {

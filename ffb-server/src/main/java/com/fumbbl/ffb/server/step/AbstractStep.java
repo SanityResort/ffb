@@ -297,7 +297,7 @@ public abstract class AbstractStep implements IStep {
 	private StepCommandStatus handleIllegalProcedure(ReceivedCommand pReceivedCommand) {
 		StepCommandStatus commandStatus = StepCommandStatus.UNHANDLED_COMMAND;
 		Game game = getGameState().getGame();
-		if (game.isTimeoutPossible()) {
+		if (game.isTimeoutPossible() && commandValidationMechanic().acceptsTimeout(this, pReceivedCommand)) {
 			ReportList reports = new ReportList();
 			FantasyFootballServer server = getGameState().getServer();
 			String coach = server.getSessionManager().getCoachForSession(pReceivedCommand.getSession());
@@ -305,8 +305,44 @@ public abstract class AbstractStep implements IStep {
 			game.setTimeoutEnforced(true);
 			game.setTimeoutPossible(false);
 			UtilServerGame.syncGameModel(getGameState(), reports, null, SoundId.WHISTLE);
+			if (isTimeoutApplicable()) {
+				commandStatus = onTimeoutEnforced();
+			}
 		}
 		return commandStatus;
+	}
+
+	/**
+	 * Called when a timeout takes effect while this step is waiting for the coach whose turn it is. Steps that can end
+	 * the turn right away override this. By default nothing happens, so the timeout only takes effect once a later step
+	 * evaluates it.
+	 *
+	 * @return {@link StepCommandStatus#EXECUTE_STEP} if the step has to be executed to end the turn,
+	 * {@link StepCommandStatus#SKIP_STEP} if the next action has already been set,
+	 * {@link StepCommandStatus#UNHANDLED_COMMAND} if the step does not react. In that case no next action must be set.
+	 */
+	protected StepCommandStatus onTimeoutEnforced() {
+		return StepCommandStatus.UNHANDLED_COMMAND;
+	}
+
+	/**
+	 * Whether this step has just been started and would now wait for the coach although a timeout has already been
+	 * enforced, e.g. while a dialog of the same activation was open.
+	 */
+	protected boolean isWaitingDespiteTimeout() {
+		return getResult().getNextAction() == StepAction.CONTINUE && isTimeoutApplicable();
+	}
+
+	/**
+	 * A timeout only affects the coach whose turn it is, so it must not interrupt the opponent while they are in control,
+	 * e.g. during a pass block or when throwing back a bomb. It takes effect once the regular turn continues.
+	 */
+	private boolean isTimeoutApplicable() {
+		Game game = getGameState().getGame();
+		TurnMode turnMode = game.getTurnMode();
+		return game.isTimeoutEnforced() && !turnMode.isPassBlock() && !turnMode.isBombTurn()
+			&& turnMode != TurnMode.KICKOFF_RETURN
+			&& (game.getActingPlayer().getPlayer() == null || game.playingTeamHasActingPLayer());
 	}
 
 	/**

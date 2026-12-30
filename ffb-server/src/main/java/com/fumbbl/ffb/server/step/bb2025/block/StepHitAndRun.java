@@ -83,6 +83,17 @@ public class StepHitAndRun extends AbstractStep {
 	public void start() {
 		super.start();
 		executeStep();
+		if (isWaitingDespiteTimeout() && onTimeoutEnforced() == StepCommandStatus.EXECUTE_STEP) {
+			executeStep();
+		}
+	}
+
+	@Override
+	protected StepCommandStatus onTimeoutEnforced() {
+		// the block has been resolved, so end the turn instead of continuing the activation
+		publishParameter(new StepParameter(StepParameterKey.END_TURN, true));
+		publishParameter(new StepParameter(StepParameterKey.CHECK_FORGO, true));
+		return StepCommandStatus.EXECUTE_STEP;
 	}
 
 	@Override

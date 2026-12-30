@@ -222,6 +222,16 @@ public class StepSelectBlitzTarget extends AbstractStep {
 	public void start() {
 		super.start();
 		executeStep();
+		if (isWaitingDespiteTimeout() && onTimeoutEnforced() == StepCommandStatus.EXECUTE_STEP) {
+			executeStep();
+		}
+	}
+
+	@Override
+	protected StepCommandStatus onTimeoutEnforced() {
+		endTurn = true;
+		checkForgo = true;
+		return StepCommandStatus.EXECUTE_STEP;
 	}
 
 	private void executeStep() {

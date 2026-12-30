@@ -90,6 +90,12 @@ public class StepEndFeeding extends AbstractStep {
 		UtilServerDialog.hideDialog(getGameState());
 		Game game = getGameState().getGame();
 		fEndTurn |= UtilServerSteps.checkTouchdown(getGameState());
+		boolean passPending = !fEndPlayerAction && (game.getThrowerAction() != null) && game.getThrowerAction().isPassing();
+		// a pass that has been interrupted by feeding is still part of the activation, so it is resolved first
+		if (!fEndTurn && !passPending && game.isTimeoutEnforced() && game.getTurnMode() == TurnMode.REGULAR) {
+			fEndTurn = true;
+			checkForgo = true;
+		}
 		SequenceGeneratorFactory factory = game.getFactory(FactoryType.Factory.SEQUENCE_GENERATOR);
 
 		game.setDefenderId(null);
@@ -115,7 +121,7 @@ public class StepEndFeeding extends AbstractStep {
 					((EndTurn) factory.forName(SequenceGenerator.Type.EndTurn.name())).pushSequence(endTurnParams);
 				}
 			}
-		} else if (!fEndPlayerAction && (game.getThrowerAction() != null) && game.getThrowerAction().isPassing()) {
+		} else if (passPending) {
 			((Pass) factory.forName(SequenceGenerator.Type.Pass.name()))
 				.pushSequence(new Pass.SequenceParams(getGameState(), game.getPassCoordinate()));
 		} else if ((game.getTurnMode() == TurnMode.KICKOFF_RETURN) || game.getTurnMode().isPassBlock()) {

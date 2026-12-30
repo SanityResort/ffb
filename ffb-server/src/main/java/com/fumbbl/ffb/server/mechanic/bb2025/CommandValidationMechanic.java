@@ -56,6 +56,17 @@ public class CommandValidationMechanic extends com.fumbbl.ffb.server.mechanic.Co
 		return accept(step, receivedCommand, requested, "this coach did not request a concession");
 	}
 
+	/**
+	 * Only the waiting coach can enforce a timeout, and only once per turn.
+	 */
+	@Override
+	public boolean acceptsTimeout(IStep step, ReceivedCommand receivedCommand) {
+		GameState gameState = step.getGameState();
+		boolean acceptable = !gameState.getGame().isTimeoutEnforced()
+			&& UtilServerSteps.checkCommandIsFromPassivePlayer(gameState, receivedCommand);
+		return accept(step, receivedCommand, acceptable, "timeout already enforced or not sent by the waiting coach");
+	}
+
 	private boolean isFromAddressee(IStep step, ReceivedCommand receivedCommand) {
 		return dialogAddresseeService.isFromAddressee(step.getGameState(), receivedCommand);
 	}

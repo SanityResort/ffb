@@ -85,6 +85,15 @@ public class StepInitFouling extends AbstractStep {
 	public void start() {
 		super.start();
 		executeStep();
+		if (isWaitingDespiteTimeout() && onTimeoutEnforced() == StepCommandStatus.EXECUTE_STEP) {
+			executeStep();
+		}
+	}
+
+	@Override
+	protected StepCommandStatus onTimeoutEnforced() {
+		fEndTurn = true;
+		return StepCommandStatus.EXECUTE_STEP;
 	}
 
 	@Override

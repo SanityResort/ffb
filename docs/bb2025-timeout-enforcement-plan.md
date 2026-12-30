@@ -1,6 +1,6 @@
 # BB2025: Timeout Enforcement and Timing Configurations
 
-Status: **planned / not implemented**.
+Status: **Part A implemented** (see §7.1 for deviations and known gaps), **Part B planned / not implemented**.
 Scope: timeout enforcement (Part A) is **BB2025 only**; `bb2016` and `bb2020` keep their current
 behaviour. Timing configurations (Part B) live in ruleset independent server code, but their
 enforcement relies on the BB2025 hooks from Part A (see §9.1).
@@ -175,6 +175,30 @@ Notes:
 5. Illegal procedure from the acting coach is ignored.
 6. Touchdown during the activation together with an enforced timeout → single end-turn.
 7. bb2020 regression: behaviour unchanged (flag only evaluated by selection).
+
+### 7.1 Implementation notes: corrections and known gaps
+
+Corrections to the sections above, found while implementing Part A:
+
+* §4.2: `StepInitFuriousOutburst` exists in `bb2025` and overrides the hook. Its end-turn path failed because the end
+  step expects a target selection state, this is fixed.
+* §4.2: The end-turn paths of `StepBlackInk`, `StepAutoGazeZoat`, `StepRaidingParty`, `StepIllCarryYou`,
+  `StepThenIStartedBlastin` and `StepHitAndRun` only end the special rule, not the turn. On a timeout the special rule is
+  declined (or the action ended) and the following step ends the turn. `StepHitAndRun` publishes `END_TURN` itself.
+* §4.2: Ending the turn in `StepInitThrowTeamMate` leaves a picked up team-mate in state `PICKED_UP`, so the hook also ends
+  the player action. The voluntary end of turn still has this problem.
+* §4.2: `StepTrickster` waits for the opponent and does not override the hook.
+* §5: `StepEndFeeding` is not only reached at the end of an activation, a pass interrupted by feeding is thrown
+  afterwards. The cut-off leaves such a pass alone. An aborted blitz skips `StepEndFeeding`, §3 covers it.
+* §5 assumed that the activation ends by itself. After a dialog a step like `StepInitMoving` would wait for the coach
+  again, so all overriding steps also evaluate a pending timeout when they start waiting. This includes the kick-off blitz.
+* §6: The sender check is part of the ruleset specific `CommandValidationMechanic`, so 2016/2020 are unchanged.
+* The hook does not run while the opponent is in control (pass block, bombs, kick-off return).
+
+Known gaps: a timeout does **not** end the turn while the acting coach leaves one of their own dialogs unanswered (block
+dice, re-rolls, skill use, follow up, feeding, ...), or in a step that waits without a dialog and is not covered by §4.2,
+e.g. `StepPushback` or `mixed/StepInitPassing`. §8.4 would address the dialogs. `UtilServerTimer.syncTime` sets
+`timeoutPossible` again after a timeout was enforced; bb2025 ignores the repeated command.
 
 ---
 

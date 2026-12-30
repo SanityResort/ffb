@@ -137,6 +137,15 @@ public class StepInitPunt extends AbstractStep {
 	public void start() {
 		super.start();
 		executeStep();
+		if (isWaitingDespiteTimeout() && onTimeoutEnforced() == StepCommandStatus.EXECUTE_STEP) {
+			executeStep();
+		}
+	}
+
+	@Override
+	protected StepCommandStatus onTimeoutEnforced() {
+		endTurn = true;
+		return StepCommandStatus.EXECUTE_STEP;
 	}
 
 	private void executeStep() {

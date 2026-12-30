@@ -37,4 +37,9 @@ public abstract class CommandValidationMechanic implements Mechanic {
 	 * @return whether the sender may confirm or deny a concession
 	 */
 	public abstract boolean acceptsConcessionAnswer(IStep step, ReceivedCommand receivedCommand);
+
+	/**
+	 * @return whether the sender may enforce the timeout that is currently possible
+	 */
+	public abstract boolean acceptsTimeout(IStep step, ReceivedCommand receivedCommand);
 }

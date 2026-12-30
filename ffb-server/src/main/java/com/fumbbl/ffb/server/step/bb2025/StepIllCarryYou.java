@@ -87,6 +87,16 @@ public class StepIllCarryYou extends AbstractStep {
 	public void start() {
 		super.start();
 		executeStep();
+		if (isWaitingDespiteTimeout() && onTimeoutEnforced() == StepCommandStatus.EXECUTE_STEP) {
+			executeStep();
+		}
+	}
+
+	@Override
+	protected StepCommandStatus onTimeoutEnforced() {
+		reportSkillUse(false);
+		getResult().setNextAction(StepAction.NEXT_STEP);
+		return StepCommandStatus.SKIP_STEP;
 	}
 
 	private void executeStep() {

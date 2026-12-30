@@ -92,6 +92,17 @@ public final class StepInitThrowTeamMate extends AbstractStep {
 	public void start() {
 		super.start();
 		executeStep();
+		if (isWaitingDespiteTimeout() && onTimeoutEnforced() == StepCommandStatus.EXECUTE_STEP) {
+			executeStep();
+		}
+	}
+
+	@Override
+	protected StepCommandStatus onTimeoutEnforced() {
+		// ending the action as well puts a team-mate that has already been picked up back down
+		publishParameter(new StepParameter(StepParameterKey.END_PLAYER_ACTION, true));
+		endTurn = true;
+		return StepCommandStatus.EXECUTE_STEP;
 	}
 
 	@Override

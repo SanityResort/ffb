@@ -33,4 +33,9 @@ public class CommandValidationMechanic extends com.fumbbl.ffb.server.mechanic.Co
 	public boolean acceptsConcessionAnswer(IStep step, ReceivedCommand receivedCommand) {
 		return true;
 	}
+
+	@Override
+	public boolean acceptsTimeout(IStep step, ReceivedCommand receivedCommand) {
+		return true;
+	}
 }

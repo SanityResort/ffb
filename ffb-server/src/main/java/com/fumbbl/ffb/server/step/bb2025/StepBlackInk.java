@@ -90,13 +90,7 @@ public class StepBlackInk extends AbstractStep {
 						commandStatus = StepCommandStatus.EXECUTE_STEP;
 					} else {
 						commandStatus = StepCommandStatus.SKIP_STEP;
-						Game game = getGameState().getGame();
-						ActingPlayer actingPlayer = game.getActingPlayer();
-						getResult().addReport(new ReportSkillUse(actingPlayer.getPlayerId(), actingPlayer.getPlayer().getSkillWithProperty(NamedProperties.canGazeAutomatically), false, SkillUse.DISTRACT_OPPONENT));
-						getResult().setNextAction(StepAction.NEXT_STEP);
-						if (!actingPlayer.hasActed()) {
-							game.getFieldModel().setPlayerState(actingPlayer.getPlayer(), oldPlayerState);
-						}
+						decline();
 					}
 					break;
 				case CLIENT_END_TURN:
@@ -139,6 +133,25 @@ public class StepBlackInk extends AbstractStep {
 	public void start() {
 		super.start();
 		executeStep();
+		if (isWaitingDespiteTimeout() && onTimeoutEnforced() == StepCommandStatus.EXECUTE_STEP) {
+			executeStep();
+		}
+	}
+
+	@Override
+	protected StepCommandStatus onTimeoutEnforced() {
+		decline();
+		return StepCommandStatus.SKIP_STEP;
+	}
+
+	private void decline() {
+		Game game = getGameState().getGame();
+		ActingPlayer actingPlayer = game.getActingPlayer();
+		getResult().addReport(new ReportSkillUse(actingPlayer.getPlayerId(), actingPlayer.getPlayer().getSkillWithProperty(NamedProperties.canGazeAutomatically), false, SkillUse.DISTRACT_OPPONENT));
+		getResult().setNextAction(StepAction.NEXT_STEP);
+		if (!actingPlayer.hasActed()) {
+			game.getFieldModel().setPlayerState(actingPlayer.getPlayer(), oldPlayerState);
+		}
 	}
 
 	private void executeStep() {

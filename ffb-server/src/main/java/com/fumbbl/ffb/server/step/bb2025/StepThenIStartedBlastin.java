@@ -94,10 +94,8 @@ public class StepThenIStartedBlastin extends AbstractStepWithReRoll {
 					}
 					break;
 				case CLIENT_END_TURN:
-					restoreTurnModes(game);
-					publishParameter(StepParameter.from(StepParameterKey.END_PLAYER_ACTION, Boolean.TRUE));
+					endAction();
 					stepCommandStatus = StepCommandStatus.SKIP_STEP;
-					getResult().setNextAction(StepAction.NEXT_STEP);
 				default:
 					break;
 			}
@@ -119,6 +117,25 @@ public class StepThenIStartedBlastin extends AbstractStepWithReRoll {
 	public void start() {
 		super.start();
 		executeStep();
+		if (isWaitingDespiteTimeout() && onTimeoutEnforced() == StepCommandStatus.EXECUTE_STEP) {
+			executeStep();
+		}
+	}
+
+	@Override
+	protected StepCommandStatus onTimeoutEnforced() {
+		// once the roll has been made it has to be resolved first
+		if (roll > 0) {
+			return StepCommandStatus.UNHANDLED_COMMAND;
+		}
+		endAction();
+		return StepCommandStatus.SKIP_STEP;
+	}
+
+	private void endAction() {
+		restoreTurnModes(getGameState().getGame());
+		publishParameter(StepParameter.from(StepParameterKey.END_PLAYER_ACTION, Boolean.TRUE));
+		getResult().setNextAction(StepAction.NEXT_STEP);
 	}
 
 	private void executeStep() {

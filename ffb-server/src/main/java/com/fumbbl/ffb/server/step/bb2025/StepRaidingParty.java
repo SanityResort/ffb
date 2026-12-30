@@ -102,11 +102,7 @@ public class StepRaidingParty extends AbstractStep {
 						commandStatus = StepCommandStatus.EXECUTE_STEP;
 					} else {
 						commandStatus = StepCommandStatus.SKIP_STEP;
-						Game game = getGameState().getGame();
-						resetState(game);
-						ActingPlayer actingPlayer = game.getActingPlayer();
-						getResult().addReport(new ReportSkillUse(actingPlayer.getPlayerId(), actingPlayer.getPlayer().getSkillWithProperty(NamedProperties.canMoveOpenTeamMate), false, SkillUse.MOVE_OPEN_TEAM_MATE));
-						getResult().setNextAction(StepAction.NEXT_STEP);
+						decline();
 					}
 					break;
 				case CLIENT_FIELD_COORDINATE:
@@ -158,6 +154,23 @@ public class StepRaidingParty extends AbstractStep {
 	public void start() {
 		super.start();
 		executeStep();
+		if (isWaitingDespiteTimeout() && onTimeoutEnforced() == StepCommandStatus.EXECUTE_STEP) {
+			executeStep();
+		}
+	}
+
+	@Override
+	protected StepCommandStatus onTimeoutEnforced() {
+		decline();
+		return StepCommandStatus.SKIP_STEP;
+	}
+
+	private void decline() {
+		Game game = getGameState().getGame();
+		resetState(game);
+		ActingPlayer actingPlayer = game.getActingPlayer();
+		getResult().addReport(new ReportSkillUse(actingPlayer.getPlayerId(), actingPlayer.getPlayer().getSkillWithProperty(NamedProperties.canMoveOpenTeamMate), false, SkillUse.MOVE_OPEN_TEAM_MATE));
+		getResult().setNextAction(StepAction.NEXT_STEP);
 	}
 
 	private void executeStep() {
