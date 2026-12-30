@@ -60,6 +60,7 @@ public class TurnClockDialogTest {
 		game.setStarted(new Date());
 		UtilServerTimer.startTurnTimer(state, System.currentTimeMillis());
 	}
+
 	private Skill skill(String n) {
 		return ((SkillFactory) game.<SkillFactory>getFactory(FactoryType.Factory.SKILL)).forName(n);
 	}
@@ -73,14 +74,14 @@ public class TurnClockDialogTest {
 		StepEngine.respond(state, Commands.selectPlayer(a, act));
 		StepEngine.respond(state, Commands.block(a, d));
 	}
+
 	private Consumer<GameStateBuilder.PlayerDef> pl(int x, int y, int st, String... sk) {
 		return p -> { p.at(x, y).stats(6, st, 3, 4, 8); for (String s : sk) p.skill(s); };
 	}
+
 	private void push(String id, int x, int y) {
 		StepEngine.respond(state, Commands.pushback(new Pushback(id, new FieldCoordinate(x, y))));
 	}
-
-
 
 	@BeforeEach
 	public void setUp() throws Exception {
@@ -115,7 +116,6 @@ public class TurnClockDialogTest {
 		StepEngine.respond(state, Commands.blockChoice(0));
 	}
 
-
 	private void moveAway() {
 		StepEngine.start(state);
 		StepEngine.respond(state, Commands.selectPlayer("a", PlayerAction.MOVE));
@@ -139,11 +139,9 @@ public class TurnClockDialogTest {
 		return t -> t.player("a", pl(7, 7, 3, skills));
 	}
 
-
 	private Consumer<GameStateBuilder.TeamDef> defender(String... skills) {
 		return t -> t.player("d", pl(8, 7, 3, skills));
 	}
-
 
 	@Test
 	public void runsForArmourModifierOfTheActiveCoach() {
@@ -207,18 +205,15 @@ public class TurnClockDialogTest {
 		pass(true, "Pass");
 	}
 
-
 	@Test
 	public void runsForSafePassOfTheHomeCoach() {
 		pass(true, "Safe Pass");
 	}
 
-
 	@Test
 	public void runsForSafePassOfTheAwayCoach() {
 		pass(false, "Safe Pass");
 	}
-
 
 	@Test
 	public void runsForIndomitable() {
@@ -251,12 +246,10 @@ public class TurnClockDialogTest {
 		chainPush("Sidestep");
 	}
 
-
 	@Test
 	public void runsForStandFirmOfOwnPlayer() {
 		chainPush("Stand Firm");
 	}
-
 
 	private void ballAndChainAgainstOwnPlayer(String skill, String die) {
 		setUpGame(t -> t.player("a", pl(7, 7, 7, "Ball and Chain")).player("own", pl(8, 7, 3, skill)),
@@ -274,12 +267,10 @@ public class TurnClockDialogTest {
 		ballAndChainAgainstOwnPlayer("Wrestle", "bothdown");
 	}
 
-
 	@Test
 	public void runsForStandFirmAgainstOwnBallAndChain() {
 		ballAndChainAgainstOwnPlayer("Stand Firm", "pushback");
 	}
-
 
 	private void followUpAfterDeclined(String skill) {
 		setUpGame(attacker(), defender(skill), -1, 0, true);
@@ -297,12 +288,10 @@ public class TurnClockDialogTest {
 		followUpAfterDeclined("Fend");
 	}
 
-
 	@Test
 	public void resumesForFollowUpAfterDeclinedTaunt() {
 		followUpAfterDeclined("Taunt");
 	}
-
 
 	@Test
 	public void resumesForSteadyFootingAfterDivingTackle() {
@@ -373,30 +362,27 @@ public class TurnClockDialogTest {
 		safePairOfHands(true, true);
 	}
 
-
 	@Test
 	public void safePairOfHandsOfTheActiveAwayCoach() {
 		safePairOfHands(false, false);
 	}
-
 
 	@Test
 	public void safePairOfHandsOfTheOpposingHomeCoach() {
 		safePairOfHands(true, false);
 	}
 
-
 	@Test
 	public void safePairOfHandsOfTheOpposingAwayCoach() {
 		safePairOfHands(false, true);
 	}
 
-
 	@Test
 	public void pausesForRegenerationInducementOfTheOpponent() {
 		setUpGame(attacker(), defender("Regeneration"), -1, 0, true);
 		inducement(game.getTurnDataAway(), Usage.REGENERATION);
-		TestRolls.on(state).block("pow").armor(6, 6).injury(6, 6).casualty(1).general(1);
+		// a casualty takes two dice, the last one is the failed regeneration
+		TestRolls.on(state).block("pow").armor(6, 6).injury(6, 6).casualty(1).general(1, 1);
 		knockDownDefender();
 		assertPaused(DialogUseInducementParameter.class);
 	}
