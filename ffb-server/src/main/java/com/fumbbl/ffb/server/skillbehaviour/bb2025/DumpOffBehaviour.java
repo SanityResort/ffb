@@ -5,6 +5,8 @@ import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.PlayerAction;
 import com.fumbbl.ffb.RulesCollection;
 import com.fumbbl.ffb.RulesCollection.Rules;
+import com.fumbbl.ffb.server.util.bb2025.TurnClockService;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.TurnMode;
 import com.fumbbl.ffb.dialog.DialogDefenderActionParameter;
 import com.fumbbl.ffb.dialog.DialogSkillUseParameter;
@@ -22,7 +24,6 @@ import com.fumbbl.ffb.server.step.action.block.StepDumpOff;
 import com.fumbbl.ffb.server.step.action.block.StepDumpOff.StepState;
 import com.fumbbl.ffb.server.step.generator.Pass;
 import com.fumbbl.ffb.server.step.generator.SequenceGenerator;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.skill.common.DumpOff;
 import com.fumbbl.ffb.util.UtilCards;
 
@@ -43,7 +44,7 @@ public class DumpOffBehaviour extends SkillBehaviour<DumpOff> {
 			@Override
 			public boolean handleExecuteStepHook(StepDumpOff step, StepState state) {
 				Game game = step.getGameState().getGame();
-				UtilServerDialog.hideDialog(step.getGameState());
+				new TurnDialogService().hideDialog(step.getGameState());
 
 				if (game.getTurnMode() == TurnMode.DUMP_OFF_PASS_BLOCK) {
 					// pass blockers moving during a dump-off must not trigger another dump-off
@@ -51,6 +52,7 @@ public class DumpOffBehaviour extends SkillBehaviour<DumpOff> {
 
 				} else if (game.getTurnMode() == TurnMode.DUMP_OFF) {
 					game.setTurnMode(state.oldTurnMode);
+					new TurnClockService().resume(step.getGameState());
 					game.setThrowerId(null);
 					step.getResult().setNextAction(StepAction.NEXT_STEP);
 
@@ -66,8 +68,8 @@ public class DumpOffBehaviour extends SkillBehaviour<DumpOff> {
 							&& !game.getFieldModel().isBallMoving()
 							&& !(game.getFieldModel().getPlayerState(defender).isConfused()
 									|| game.getFieldModel().getPlayerState(defender).isHypnotized())) {
-						UtilServerDialog.showDialog(step.getGameState(),
-								new DialogSkillUseParameter(defender.getId(), skill, 0), true);
+						new TurnDialogService().showDialog(step.getGameState(),
+								new DialogSkillUseParameter(defender.getId(), skill, 0), defender);
 						step.getResult().setNextAction(StepAction.CONTINUE);
 					} else {
 						state.usingDumpOff = false;
@@ -83,7 +85,7 @@ public class DumpOffBehaviour extends SkillBehaviour<DumpOff> {
 					game.setThrowerId(defenderId);
 					game.setThrowerAction(PlayerAction.DUMP_OFF);
 					game.setDefenderAction(PlayerAction.DUMP_OFF);
-					UtilServerDialog.showDialog(step.getGameState(), new DialogDefenderActionParameter(), true);
+					new TurnDialogService().showDialog(step.getGameState(), new DialogDefenderActionParameter(), game.getThrower());
 					step.getGameState().pushCurrentStepOnStack();
 					SequenceGeneratorFactory factory = game.getFactory(FactoryType.Factory.SEQUENCE_GENERATOR);
 					((Pass) factory.forName(SequenceGenerator.Type.Pass.name()))

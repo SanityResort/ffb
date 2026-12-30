@@ -4,6 +4,7 @@ import com.eclipsesource.json.JsonObject;
 import com.eclipsesource.json.JsonValue;
 import com.fumbbl.ffb.FactoryType;
 import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.TurnMode;
 import com.fumbbl.ffb.factory.IFactorySource;
 import com.fumbbl.ffb.inducement.InducementPhase;
@@ -25,7 +26,6 @@ import com.fumbbl.ffb.server.step.generator.Select;
 import com.fumbbl.ffb.server.step.generator.Sequence;
 import com.fumbbl.ffb.server.step.generator.SequenceGenerator;
 import com.fumbbl.ffb.server.step.generator.common.Inducement;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
 
 /**
  * Final step of the feed sequence. Consumes all expected stepParameters.
@@ -87,7 +87,7 @@ public class StepEndFeeding extends AbstractStep {
 	}
 
 	private void executeStep() {
-		UtilServerDialog.hideDialog(getGameState());
+		new TurnDialogService().hideDialog(getGameState());
 		Game game = getGameState().getGame();
 		fEndTurn |= UtilServerSteps.checkTouchdown(getGameState());
 		SequenceGeneratorFactory factory = game.getFactory(FactoryType.Factory.SEQUENCE_GENERATOR);

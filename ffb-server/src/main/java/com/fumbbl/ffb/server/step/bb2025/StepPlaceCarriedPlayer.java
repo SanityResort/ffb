@@ -12,6 +12,7 @@ import com.fumbbl.ffb.FieldCoordinateBounds;
 import com.fumbbl.ffb.MoveSquare;
 import com.fumbbl.ffb.PlayerState;
 import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.TurnMode;
 import com.fumbbl.ffb.dialog.DialogInformationOkayParameter;
 import com.fumbbl.ffb.factory.IFactorySource;
@@ -49,7 +50,6 @@ import com.fumbbl.ffb.server.step.bb2025.command.HitPlayerTurnOverCommand;
 import com.fumbbl.ffb.server.step.generator.CarriedPlayerScatter;
 import com.fumbbl.ffb.server.step.generator.ScatterPlayer;
 import com.fumbbl.ffb.server.step.generator.SequenceGenerator;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerGame;
 import com.fumbbl.ffb.server.util.UtilServerInjury;
 import com.fumbbl.ffb.util.StringTool;
@@ -198,8 +198,8 @@ public class StepPlaceCarriedPlayer extends AbstractStep {
 			game.setTurnMode(TurnMode.PLACE_CARRIED_PLAYER);
 		}
 
-		UtilServerDialog.showDialog(getGameState(),
-				new DialogInformationOkayParameter("I'll Carry You", "Select a square to place carried player.", false), false);
+		new TurnDialogService().showDialog(getGameState(),
+				new DialogInformationOkayParameter("I'll Carry You", "Select a square to place carried player.", false));
 
 		getResult().setNextAction(StepAction.CONTINUE);
 	}
@@ -286,7 +286,7 @@ public class StepPlaceCarriedPlayer extends AbstractStep {
 	}
 
 	private void leave(Game game, Player<?> carrier) {
-		UtilServerDialog.hideDialog(getGameState());
+		new TurnDialogService().hideDialog(getGameState());
 		game.getFieldModel().clearMoveSquares();
 
 		if (game.getTurnMode() == TurnMode.PLACE_CARRIED_PLAYER && savedTurnMode != null) {

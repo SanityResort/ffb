@@ -14,6 +14,7 @@ import com.fumbbl.ffb.ReRollSources;
 import com.fumbbl.ffb.ReRolledAction;
 import com.fumbbl.ffb.ReRolledActions;
 import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.TurnMode;
 import com.fumbbl.ffb.bb2025.SeriousInjury;
 import com.fumbbl.ffb.factory.mixed.CasualtyModifierFactory;
@@ -44,7 +45,6 @@ import com.fumbbl.ffb.server.util.ReRollRequest;
 import com.fumbbl.ffb.server.util.ServerUtilPlayer;
 import com.fumbbl.ffb.server.util.bb2025.OfferedReRollSourceService;
 import com.fumbbl.ffb.server.util.bb2025.ReRollPropertiesDialogParameterFactory;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerInducementUse;
 import com.fumbbl.ffb.util.UtilCards;
 
@@ -277,8 +277,7 @@ public class RollMechanic extends com.fumbbl.ffb.server.mechanic.RollMechanic {
 		if (dialogParameter == null) {
 			return false;
 		}
-		Team actingTeam = game.isHomePlaying() ? game.getTeamHome() : game.getTeamAway();
-		UtilServerDialog.showDialog(gameState, dialogParameter, !actingTeam.hasPlayer(player));
+		new TurnDialogService().showDialog(gameState, dialogParameter, player);
 		return true;
 	}
 

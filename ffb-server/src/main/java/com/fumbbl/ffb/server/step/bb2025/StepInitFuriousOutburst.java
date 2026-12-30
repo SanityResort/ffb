@@ -30,7 +30,7 @@ import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.StepParameterSet;
 import com.fumbbl.ffb.server.step.UtilServerSteps;
 import com.fumbbl.ffb.server.step.bb2025.shared.DeclaredActionChange;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.util.StringTool;
 import com.fumbbl.ffb.util.UtilCards;
 import com.fumbbl.ffb.util.UtilPlayer;
@@ -143,9 +143,9 @@ public class StepInitFuriousOutburst extends AbstractStep {
 					if (!foundPlayers.isEmpty()) {
 						eligiblePlayers.addAll(foundPlayers.stream().map(Player::getId).collect(Collectors.toSet()));
 
-						UtilServerDialog.showDialog(getGameState(),
+						new TurnDialogService().showDialog(getGameState(),
 							new DialogPlayerChoiceParameter(game.getActingTeam().getId(), PlayerChoiceMode.FURIOUS_OUTBURST,
-								foundPlayers.toArray(new Player<?>[0]), null, 1), false);
+								foundPlayers.toArray(new Player<?>[0]), null, 1));
 						getResult().setNextAction(StepAction.CONTINUE);
 						return;
 					}

@@ -7,6 +7,7 @@ import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.PassingDistance;
 import com.fumbbl.ffb.PlayerAction;
 import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.TurnMode;
 import com.fumbbl.ffb.factory.IFactorySource;
 import com.fumbbl.ffb.json.UtilJson;
@@ -33,7 +34,6 @@ import com.fumbbl.ffb.server.step.generator.Pass;
 import com.fumbbl.ffb.server.step.generator.SequenceGenerator;
 import com.fumbbl.ffb.server.step.generator.bb2025.Bomb;
 import com.fumbbl.ffb.server.step.mixed.pass.state.PassState;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerGame;
 import com.fumbbl.ffb.server.util.UtilServerPlayerMove;
 import com.fumbbl.ffb.util.StringTool;
@@ -143,7 +143,7 @@ public final class StepEndPassing extends AbstractStep {
 	// TODO: what happens here in the case of dump-off interception?
 
 	private void executeStep() {
-		UtilServerDialog.hideDialog(getGameState());
+		new TurnDialogService().hideDialog(getGameState());
 		Game game = getGameState().getGame();
 		game.getFieldModel().setRangeRuler(null);
 		game.getFieldModel().setOutOfBounds(false);

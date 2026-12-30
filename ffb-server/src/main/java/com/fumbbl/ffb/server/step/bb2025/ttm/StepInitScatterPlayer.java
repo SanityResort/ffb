@@ -10,6 +10,7 @@ import com.fumbbl.ffb.MoveSquare;
 import com.fumbbl.ffb.PlayerState;
 import com.fumbbl.ffb.ReRolledActions;
 import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.SkillUse;
 import com.fumbbl.ffb.dialog.DialogSkillUseParameter;
 import com.fumbbl.ffb.factory.IFactorySource;
@@ -55,7 +56,6 @@ import com.fumbbl.ffb.server.step.bb2025.command.HitPlayerTurnOverCommand;
 import com.fumbbl.ffb.server.step.mixed.ttm.TtmToCrowdHandler;
 import com.fumbbl.ffb.server.util.OfferedSkillService;
 import com.fumbbl.ffb.server.util.UtilServerCatchScatterThrowIn;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerGame;
 import com.fumbbl.ffb.server.util.UtilServerInjury;
 import com.fumbbl.ffb.server.util.UtilServerReRoll;
@@ -236,7 +236,7 @@ public final class StepInitScatterPlayer extends AbstractStepWithReRoll {
 		}
 
 		if (scatterEndCoordinate == null && isScatterReductionUndecided()) {
-			UtilServerDialog.hideDialog(getGameState());
+			new TurnDialogService().hideDialog(getGameState());
 			// the skill is not marked as used as the re-roll is still available
 			usingBullseye = command.isSkillUsed();
 			getResult().addReport(new ReportSkillUse(actingPlayer.getPlayerId(), skill, usingBullseye,
@@ -248,7 +248,7 @@ public final class StepInitScatterPlayer extends AbstractStepWithReRoll {
 			return StepCommandStatus.UNHANDLED_COMMAND;
 		}
 
-		UtilServerDialog.hideDialog(getGameState());
+		new TurnDialogService().hideDialog(getGameState());
 		reRollingScatter = command.isSkillUsed();
 		if (reRollingScatter) {
 			actingPlayer.markSkillUsed(skill);
@@ -408,9 +408,9 @@ public final class StepInitScatterPlayer extends AbstractStepWithReRoll {
 		Game game = getGameState().getGame();
 		Player<?> thrower = game.getActingPlayer().getPlayer();
 		game.getFieldModel().add(new MoveSquare(scatterStartCoordinate, 0, 0));
-		UtilServerDialog.showDialog(getGameState(), new DialogSkillUseParameter(thrower.getId(),
+		new TurnDialogService().showDialog(getGameState(), new DialogSkillUseParameter(thrower.getId(),
 			thrower.getSkillWithProperty(NamedProperties.reducesTtmScatterOnSuperbThrow), 0, SkillUse.REDUCE_TTM_SCATTER),
-			false);
+			thrower);
 	}
 
 	private boolean isScatterReRollAvailable() {
@@ -428,9 +428,9 @@ public final class StepInitScatterPlayer extends AbstractStepWithReRoll {
 		} else {
 			messages.add("The player would land out of bounds!");
 		}
-		UtilServerDialog.showDialog(getGameState(), new DialogSkillUseParameter(thrower.getId(),
+		new TurnDialogService().showDialog(getGameState(), new DialogSkillUseParameter(thrower.getId(),
 			thrower.getSkillWithProperty(NamedProperties.canReRollTtmScatter), 0, null, null, null, false,
-			SkillUse.RE_ROLL_DIRECTION, messages, scatterStartCoordinate), false);
+			SkillUse.RE_ROLL_DIRECTION, messages, scatterStartCoordinate), thrower);
 	}
 
 	private void reportThrowScatter(FieldCoordinate startCoordinate, FieldCoordinate endCoordinate,

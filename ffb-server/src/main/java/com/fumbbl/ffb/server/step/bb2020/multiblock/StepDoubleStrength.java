@@ -1,4 +1,4 @@
-package com.fumbbl.ffb.server.step.mixed.multiblock;
+package com.fumbbl.ffb.server.step.bb2020.multiblock;
 
 import com.eclipsesource.json.JsonObject;
 import com.eclipsesource.json.JsonValue;
@@ -33,7 +33,6 @@ import java.util.Arrays;
 import java.util.List;
 
 @RulesCollection(RulesCollection.Rules.BB2020)
-@RulesCollection(RulesCollection.Rules.BB2025)
 public class StepDoubleStrength extends AbstractStep {
 
 	private final List<String> playerIds = new ArrayList<>();

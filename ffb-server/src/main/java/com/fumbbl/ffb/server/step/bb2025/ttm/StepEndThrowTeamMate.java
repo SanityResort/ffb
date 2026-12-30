@@ -27,7 +27,7 @@ import com.fumbbl.ffb.server.step.generator.EndPlayerAction;
 import com.fumbbl.ffb.server.step.generator.Move;
 import com.fumbbl.ffb.server.step.generator.Select;
 import com.fumbbl.ffb.server.step.generator.SequenceGenerator;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.server.util.UtilServerGame;
 
 import java.util.Objects;
@@ -136,7 +136,7 @@ public final class StepEndThrowTeamMate extends AbstractStep {
 	}
 
 	private void executeStep() {
-		UtilServerDialog.hideDialog(getGameState());
+		new TurnDialogService().hideDialog(getGameState());
 		Game game = getGameState().getGame();
 		game.setPassCoordinate(null);
 		game.getFieldModel().setRangeRuler(null);

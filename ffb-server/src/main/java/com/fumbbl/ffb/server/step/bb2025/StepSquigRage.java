@@ -10,6 +10,7 @@ import com.fumbbl.ffb.PlayerState;
 import com.fumbbl.ffb.ReRolledAction;
 import com.fumbbl.ffb.ReRolledActions;
 import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.SoundId;
 import com.fumbbl.ffb.dialog.DialogPlayerChoiceParameter;
 import com.fumbbl.ffb.factory.IFactorySource;
@@ -39,7 +40,6 @@ import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.StepParameterSet;
 import com.fumbbl.ffb.server.step.UtilServerSteps;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerInjury;
 import com.fumbbl.ffb.server.util.UtilServerReRoll;
 import com.fumbbl.ffb.util.ArrayTool;
@@ -105,7 +105,7 @@ public class StepSquigRage extends AbstractStepWithReRoll {
 				String chosenId = playerChoiceCommand.getPlayerId();
 				if (!StringTool.isProvided(chosenId) || Arrays.asList(teamMateIds).contains(chosenId)) {
 					teamMateIds = null;
-					UtilServerDialog.hideDialog(getGameState());
+					new TurnDialogService().hideDialog(getGameState());
 					if (StringTool.isProvided(chosenId)) {
 						knockDownTeamMate(getGameState().getGame().getPlayerById(chosenId));
 					} else {
@@ -178,8 +178,8 @@ public class StepSquigRage extends AbstractStepWithReRoll {
 		Player<?>[] teamMates = squigRageService.teamMateTargets(game, player);
 		if (ArrayTool.isProvided(teamMates)) {
 			teamMateIds = Arrays.stream(teamMates).map(Player::getId).toArray(String[]::new);
-			UtilServerDialog.showDialog(getGameState(), new DialogPlayerChoiceParameter(game.getActingTeam().getId(),
-				PlayerChoiceMode.SQUIG_RAGE, teamMateIds, null, 1, 0), false);
+			new TurnDialogService().showDialog(getGameState(), new DialogPlayerChoiceParameter(game.getActingTeam().getId(),
+				PlayerChoiceMode.SQUIG_RAGE, teamMateIds, null, 1, 0));
 			getResult().setNextAction(StepAction.CONTINUE);
 			return;
 		}

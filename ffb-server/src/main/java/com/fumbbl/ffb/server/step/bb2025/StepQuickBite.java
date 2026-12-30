@@ -5,6 +5,7 @@ import com.eclipsesource.json.JsonValue;
 import com.fumbbl.ffb.ApothecaryMode;
 import com.fumbbl.ffb.PlayerChoiceMode;
 import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.SkillUse;
 import com.fumbbl.ffb.SoundId;
 import com.fumbbl.ffb.dialog.DialogPlayerChoiceParameter;
@@ -31,7 +32,6 @@ import com.fumbbl.ffb.server.step.StepId;
 import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.bb2025.command.QuickBiteBallCommand;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerInjury;
 import com.fumbbl.ffb.util.ArrayTool;
 import com.fumbbl.ffb.util.UtilCards;
@@ -136,9 +136,9 @@ public class StepQuickBite extends AbstractStep {
 				Player<?> firstOpponent = opponents[0];
 				UtilCards.getUnusedSkillWithProperty(firstOpponent, NamedProperties.canAttackOpponentForBallAfterCatch).ifPresent(skill -> {
 					if (opponents.length == 1) {
-						UtilServerDialog.showDialog(getGameState(), new DialogSkillUseParameter(firstOpponent.getId(), skill, 0), true);
+						new TurnDialogService().showDialog(getGameState(), new DialogSkillUseParameter(firstOpponent.getId(), skill, 0), firstOpponent);
 					} else {
-						UtilServerDialog.showDialog(getGameState(), new DialogPlayerChoiceParameter(firstOpponent.getTeam().getId(), PlayerChoiceMode.QUICK_BITE, opponents, null, 1), true);
+						new TurnDialogService().showDialog(getGameState(), new DialogPlayerChoiceParameter(firstOpponent.getTeam().getId(), PlayerChoiceMode.QUICK_BITE, opponents, null, 1), firstOpponent);
 					}
 					getResult().setNextAction(StepAction.CONTINUE);
 				});

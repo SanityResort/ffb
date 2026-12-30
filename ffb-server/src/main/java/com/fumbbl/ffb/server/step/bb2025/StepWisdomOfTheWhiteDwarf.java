@@ -8,6 +8,7 @@ import com.fumbbl.ffb.FantasyFootballException;
 import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.PlayerChoiceMode;
 import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.SkillChoiceMode;
 import com.fumbbl.ffb.SkillUse;
 import com.fumbbl.ffb.dialog.DialogPlayerChoiceParameter;
@@ -32,7 +33,6 @@ import com.fumbbl.ffb.server.step.AbstractStep;
 import com.fumbbl.ffb.server.step.StepAction;
 import com.fumbbl.ffb.server.step.StepCommandStatus;
 import com.fumbbl.ffb.server.step.StepId;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.util.ArrayTool;
 import com.fumbbl.ffb.util.StringTool;
 import com.fumbbl.ffb.util.UtilPlayer;
@@ -91,7 +91,7 @@ public class StepWisdomOfTheWhiteDwarf extends AbstractStep {
 	}
 
 	private void executeStep() {
-		UtilServerDialog.hideDialog(getGameState());
+		new TurnDialogService().hideDialog(getGameState());
 		Game game = getGameState().getGame();
 		ActingPlayer actingPlayer = game.getActingPlayer();
 		Player<?> player = actingPlayer.getPlayer();
@@ -109,7 +109,7 @@ public class StepWisdomOfTheWhiteDwarf extends AbstractStep {
 			if (wisePlayers.length == 1) {
 				playerId = wisePlayers[0];
 			} else {
-				UtilServerDialog.showDialog(getGameState(), new DialogPlayerChoiceParameter(game.getActingTeam().getId(), PlayerChoiceMode.WISDOM, wisePlayers, null, 1, 1), false);
+				new TurnDialogService().showDialog(getGameState(), new DialogPlayerChoiceParameter(game.getActingTeam().getId(), PlayerChoiceMode.WISDOM, wisePlayers, null, 1, 1));
 				return;
 			}
 		}
@@ -137,11 +137,10 @@ public class StepWisdomOfTheWhiteDwarf extends AbstractStep {
 			if (gainAbleSkills.size() == 1) {
 				skill = gainAbleSkills.get(0).getSkill();
 			} else {
-				UtilServerDialog.showDialog(getGameState(),
+				new TurnDialogService().showDialog(getGameState(),
 					new DialogSelectSkillParameter(target.getId(),
 						gainAbleSkills.stream().map(SkillWithValue::getSkill).collect(Collectors.toList()),
-						SkillChoiceMode.WISDOM_OF_THE_WHITE_DWARF),
-					false);
+						SkillChoiceMode.WISDOM_OF_THE_WHITE_DWARF));
 				return;
 			}
 		}

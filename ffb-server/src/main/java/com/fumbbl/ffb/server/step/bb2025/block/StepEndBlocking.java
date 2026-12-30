@@ -20,8 +20,8 @@ import com.fumbbl.ffb.server.factory.SequenceGeneratorFactory;
 import com.fumbbl.ffb.server.net.ReceivedCommand;
 import com.fumbbl.ffb.server.step.*;
 import com.fumbbl.ffb.server.step.generator.*;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.server.util.ServerUtilBlock;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerGame;
 import com.fumbbl.ffb.server.util.UtilServerPlayerMove;
 import com.fumbbl.ffb.util.ArrayTool;
@@ -199,7 +199,7 @@ public class StepEndBlocking extends AbstractStep {
 		Game game = getGameState().getGame();
 		FieldModel fieldModel = game.getFieldModel();
 		ActingPlayer actingPlayer = game.getActingPlayer();
-		UtilServerDialog.hideDialog(getGameState());
+		new TurnDialogService().hideDialog(getGameState());
 		fEndTurn |= UtilServerSteps.checkTouchdown(getGameState());
 		SequenceGeneratorFactory factory = game.getFactory(FactoryType.Factory.SEQUENCE_GENERATOR);
 		EndPlayerAction endGenerator = (EndPlayerAction) factory.forName(SequenceGenerator.Type.EndPlayerAction.name());
@@ -346,7 +346,7 @@ public class StepEndBlocking extends AbstractStep {
 				}
 
 				if (usePutridRegurgitation == null) {
-					UtilServerDialog.showDialog(getGameState(), new DialogSkillUseParameter(activePlayer.getId(), activePlayer.getSkillWithProperty(NamedProperties.canUseVomitAfterBlock), 0), false);
+					new TurnDialogService().showDialog(getGameState(), new DialogSkillUseParameter(activePlayer.getId(), activePlayer.getSkillWithProperty(NamedProperties.canUseVomitAfterBlock), 0));
 					getResult().setNextAction(StepAction.CONTINUE);
 					return;
 				} else if (usePutridRegurgitation) {
@@ -360,7 +360,7 @@ public class StepEndBlocking extends AbstractStep {
 					return;
 				}
 				if (useHitAndRun == null) {
-					UtilServerDialog.showDialog(getGameState(), new DialogSkillUseParameter(activePlayer.getId(), activePlayer.getSkillWithProperty(NamedProperties.canMoveAfterBlock), 0), false);
+					new TurnDialogService().showDialog(getGameState(), new DialogSkillUseParameter(activePlayer.getId(), activePlayer.getSkillWithProperty(NamedProperties.canMoveAfterBlock), 0));
 					getResult().setNextAction(StepAction.CONTINUE);
 				} else if (useHitAndRun) {
 					useHitAndRun = false;
@@ -368,7 +368,7 @@ public class StepEndBlocking extends AbstractStep {
 					IStep step = getGameState().getStepFactory().create(StepId.HIT_AND_RUN, null, null);
 					getGameState().getStepStack().push(step);
 				} else if (usePileDriver == null) {
-					UtilServerDialog.showDialog(getGameState(), new DialogPileDriverParameter(game.getActingTeam().getId(), knockedDownPlayers), false);
+					new TurnDialogService().showDialog(getGameState(), new DialogPileDriverParameter(game.getActingTeam().getId(), knockedDownPlayers));
 					getResult().setNextAction(StepAction.CONTINUE);
 				} else if (usePileDriver) {
 					String actingPlayerId = activePlayer.getId();

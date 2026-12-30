@@ -17,7 +17,7 @@ import com.fumbbl.ffb.server.InjuryResult;
 import com.fumbbl.ffb.server.injury.injuryType.common.InjuryTypeBitten;
 import com.fumbbl.ffb.server.net.ReceivedCommand;
 import com.fumbbl.ffb.server.step.*;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.server.util.UtilServerInjury;
 import com.fumbbl.ffb.server.util.bb2025.FeedingVictimService;
 import com.fumbbl.ffb.util.StringTool;
@@ -130,7 +130,7 @@ public class StepInitFeeding extends AbstractStep {
 	}
 
 	private void executeStep() {
-		UtilServerDialog.hideDialog(getGameState());
+		new TurnDialogService().hideDialog(getGameState());
 		Game game = getGameState().getGame();
 		ActingPlayer actingPlayer = game.getActingPlayer();
 
@@ -151,10 +151,10 @@ public class StepInitFeeding extends AbstractStep {
 			Team team = game.isHomePlaying() ? game.getTeamHome() : game.getTeamAway();
 			List<Player<?>> allVictims = findVictims(game, actingPlayer);
 			if (!allVictims.isEmpty()) {
-				UtilServerDialog.showDialog(getGameState(),
+				new TurnDialogService().showDialog(getGameState(),
 					new DialogPlayerChoiceParameter(team.getId(), PlayerChoiceMode.FEED,
 						allVictims.stream().map(Player::getId).toArray(String[]::new), null, 1, 0),
-					false);
+					team);
 			} else {
 				fFeedOnPlayerChoice = false;
 			}

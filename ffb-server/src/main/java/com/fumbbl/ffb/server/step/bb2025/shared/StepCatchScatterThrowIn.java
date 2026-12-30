@@ -14,6 +14,7 @@ import com.fumbbl.ffb.PlayerChoiceMode;
 import com.fumbbl.ffb.PlayerState;
 import com.fumbbl.ffb.ReRolledActions;
 import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.SkillUse;
 import com.fumbbl.ffb.SoundId;
 import com.fumbbl.ffb.TurnMode;
@@ -75,7 +76,6 @@ import com.fumbbl.ffb.server.util.OfferedSkillService;
 import com.fumbbl.ffb.server.util.ReRollRequest;
 import com.fumbbl.ffb.server.util.UtilServerCards;
 import com.fumbbl.ffb.server.util.UtilServerCatchScatterThrowIn;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerInjury;
 import com.fumbbl.ffb.server.util.UtilServerReRoll;
 import com.fumbbl.ffb.server.util.bb2025.CatchModifierSelectionService;
@@ -329,7 +329,7 @@ public class StepCatchScatterThrowIn extends AbstractStepWithReRoll {
 		reports.clear();
 
 		Game game = getGameState().getGame();
-		UtilServerDialog.hideDialog(getGameState());
+		new TurnDialogService().hideDialog(getGameState());
 
 		if (fCatchScatterThrowInMode == null) {
 			getResult().setNextAction(StepAction.NEXT_STEP);
@@ -556,10 +556,10 @@ public class StepCatchScatterThrowIn extends AbstractStepWithReRoll {
 					}
 					if (!potentialCatchers.isEmpty()) {
 
-						UtilServerDialog.showDialog(getGameState(),
+						new TurnDialogService().showDialog(getGameState(),
 							new DialogPlayerChoiceParameter(team.getId(), PlayerChoiceMode.CATCH,
 								potentialCatchers.toArray(new Player[0]),
-								descriptions.toArray(new String[0]), 1), stopTimer);
+								descriptions.toArray(new String[0]), 1), team);
 						return true;
 					}
 				}
@@ -710,10 +710,10 @@ public class StepCatchScatterThrowIn extends AbstractStepWithReRoll {
 					// Blast It! changes the roll that is needed, so it keeps its own prompts
 					if (successfulWithBlastIt) {
 						if (catchReRollAvailable) {
-							UtilServerDialog.showDialog(getGameState(),
+							new TurnDialogService().showDialog(getGameState(),
 								new DialogSkillUseParameter(fCatcherId, catchSkill.orElse(null),
 									minimumRoll, game.getThrower().getSkillWithProperty(NamedProperties.grantsCatchBonusToReceiver)),
-								false);
+								catcher);
 							return fCatchScatterThrowInMode;
 						}
 						if (!skillReRollHandled && UtilServerReRoll.askForReRollIfAvailable(getGameState(), catcher,
@@ -724,9 +724,9 @@ public class StepCatchScatterThrowIn extends AbstractStepWithReRoll {
 						}
 					}
 				} else if (successfulWithBlastIt) {
-					UtilServerDialog.showDialog(getGameState(), new DialogSkillUseParameter(game.getThrowerId(),
+					new TurnDialogService().showDialog(getGameState(), new DialogSkillUseParameter(game.getThrowerId(),
 						game.getThrower().getSkillWithProperty(NamedProperties.grantsCatchBonusToReceiver),
-						0), false);
+						0), game.getThrower());
 					return fCatchScatterThrowInMode;
 				}
 

@@ -17,7 +17,6 @@ import com.fumbbl.ffb.server.net.ReceivedCommand;
 import com.fumbbl.ffb.server.step.IStep;
 import com.fumbbl.ffb.server.step.StepAction;
 import com.fumbbl.ffb.server.step.UtilServerSteps;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerInducementUse;
 import com.fumbbl.ffb.util.ArrayTool;
 
@@ -59,8 +58,8 @@ public class KnockoutReserveService {
 	 */
 	public void offerWithoutApothecary(IStep step, InjuryResult injuryResult, InducementType inducementType) {
 		InjuryContext injuryContext = injuryResult.injuryContext();
-		UtilServerDialog.showDialog(step.getGameState(), new DialogUseApothecaryParameter(injuryContext.getDefenderId(),
-			injuryContext.getPlayerState(), injuryContext.getSeriousInjury(), Collections.emptyList(), inducementType), true);
+		new TurnDialogService().showDialog(step.getGameState(), new DialogUseApothecaryParameter(injuryContext.getDefenderId(),
+			injuryContext.getPlayerState(), injuryContext.getSeriousInjury(), Collections.emptyList(), inducementType), step.getGameState().getGame().getPlayerById(injuryContext.getDefenderId()));
 		injuryContext.setApothecaryStatus(ApothecaryStatus.WAIT_FOR_PASTRIES_USE);
 		step.getResult().setNextAction(StepAction.CONTINUE);
 	}

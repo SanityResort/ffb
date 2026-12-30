@@ -9,6 +9,7 @@ import com.fumbbl.ffb.PlayerState;
 import com.fumbbl.ffb.ReRollSource;
 import com.fumbbl.ffb.ReRolledAction;
 import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.SkillUse;
 import com.fumbbl.ffb.dialog.DialogSkillUseParameter;
 import com.fumbbl.ffb.factory.IFactorySource;
@@ -38,7 +39,6 @@ import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.StepParameterSet;
 import com.fumbbl.ffb.server.step.UtilServerSteps;
 import com.fumbbl.ffb.server.util.OfferedSkillService;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerGame;
 import com.fumbbl.ffb.server.util.UtilServerPlayerSwoop;
 import com.fumbbl.ffb.util.UtilActingPlayer;
@@ -257,11 +257,11 @@ public class StepSwoop extends AbstractStep {
 			Skill bullseye = findBullseye();
 			List<String> messages = bullseye == null ? null : Collections.singletonList(
 				"Swoop replaces the scatter, " + bullseye.getName() + " scatters the player only twice.");
-			UtilServerDialog.showDialog(gameState,
+			new TurnDialogService().showDialog(gameState,
 				new DialogSkillUseParameter(thrownPlayer.getId(),
 					thrownPlayer.getSkillWithProperty(NamedProperties.ttmScattersInSingleDirection), 0, bullseye, null, null,
 					false, null, messages),
-				!game.getActingTeam().hasPlayer(thrownPlayer));
+				thrownPlayer);
 			return;
 		}
 		if (!state.usingSwoop) {

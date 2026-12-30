@@ -20,8 +20,8 @@ import com.fumbbl.ffb.server.step.StepId;
 import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.action.block.UtilBlockSequence;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.bb2025.DodgeBlockChoiceService;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 
 /**
  * Step in block sequence to handle skill DODGE.
@@ -88,7 +88,7 @@ public class StepBlockDodge extends AbstractStep {
 			String setting = getGameState().getGameplaySetting(defenderIsHome, CommonProperty.SETTING_DODGE_BLOCK);
 			state.askForSkill = new DodgeBlockChoiceService().askForDodge(game, setting);
 		}
-		UtilServerDialog.hideDialog(getGameState());
+		new TurnDialogService().hideDialog(getGameState());
 		boolean waitForDialog = getGameState().executeStepHooks(this, state);
 
 		if (waitForDialog) {

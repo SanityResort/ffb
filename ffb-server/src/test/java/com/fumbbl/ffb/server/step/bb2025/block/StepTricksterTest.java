@@ -2,10 +2,12 @@ package com.fumbbl.ffb.server.step.bb2025.block;
 
 import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.PlayerState;
+import com.fumbbl.ffb.TurnMode;
 import com.fumbbl.ffb.model.ActingPlayer;
 import com.fumbbl.ffb.model.FieldModel;
 import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.Player;
+import com.fumbbl.ffb.model.Team;
 import com.fumbbl.ffb.model.property.NamedProperties;
 import com.fumbbl.ffb.model.skill.Skill;
 import com.fumbbl.ffb.net.NetCommand;
@@ -79,6 +81,11 @@ class StepTricksterTest {
 		trickster = mock(Skill.class);
 
 		when(gameState.getGame()).thenReturn(game);
+		when(game.getTurnMode()).thenReturn(TurnMode.REGULAR);
+		Team team = mock(Team.class);
+		when(team.hasPlayer(any())).thenReturn(true);
+		when(game.getActingTeam()).thenReturn(team);
+		when(game.getTeamHome()).thenReturn(team);
 		when(gameState.getServer()).thenReturn(server);
 		when(server.getDebugLog()).thenReturn(mock(DebugLog.class));
 		when(gameState.getStepStack()).thenReturn(stepStack);

@@ -10,6 +10,7 @@ import com.fumbbl.ffb.PlayerChoiceMode;
 import com.fumbbl.ffb.ReRollSource;
 import com.fumbbl.ffb.ReRolledActions;
 import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.SkillUse;
 import com.fumbbl.ffb.dialog.DialogPlayerChoiceParameter;
 import com.fumbbl.ffb.dialog.DialogSkillUseParameter;
@@ -54,7 +55,6 @@ import com.fumbbl.ffb.server.step.StepParameterSet;
 import com.fumbbl.ffb.server.step.bb2025.shared.StallingExtension;
 import com.fumbbl.ffb.server.util.OfferedSkillService;
 import com.fumbbl.ffb.server.util.ReRollRequest;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerPlayerMove;
 import com.fumbbl.ffb.server.util.UtilServerReRoll;
 import com.fumbbl.ffb.server.util.bb2025.JumpModifierSelectionService;
@@ -360,8 +360,8 @@ public class StepJump extends AbstractStepWithReRoll {
 		Player<?>[] armBarPlayers = UtilPlayer.findAdjacentOpposingPlayersWithProperty(game, moveStart,
 			NamedProperties.affectsEitherArmourOrInjuryOnJump, false);
 		if (!armBarChoice && armBarPlayers.length > 1) {
-			UtilServerDialog.showDialog(getGameState(), new DialogPlayerChoiceParameter(
-				game.getOtherTeam(game.getActingTeam()).getId(), PlayerChoiceMode.ARM_BAR, armBarPlayers, null, 1), true);
+			new TurnDialogService().showDialog(getGameState(), new DialogPlayerChoiceParameter(
+				game.getOtherTeam(game.getActingTeam()).getId(), PlayerChoiceMode.ARM_BAR, armBarPlayers, null, 1), game.getOtherTeam(game.getActingTeam()));
 			getResult().setNextAction(StepAction.CONTINUE);
 			return;
 		}
@@ -605,8 +605,8 @@ public class StepJump extends AbstractStepWithReRoll {
 		Set<Skill> withSkill = new LinkedHashSet<>(selectedModifierSkills);
 		withSkill.add(pendingFreeSkill);
 		int minimumRoll = selectionService.minimumRoll(game, actingPlayer, moveStart, to, withSkill, extraModifiers, true);
-		UtilServerDialog.showDialog(getGameState(), new DialogSkillUseParameter(actingPlayer.getPlayerId(),
-			pendingFreeSkill, minimumRoll, Collections.singletonList(STALLING_EXPLANATION)), false);
+		new TurnDialogService().showDialog(getGameState(), new DialogSkillUseParameter(actingPlayer.getPlayerId(),
+			pendingFreeSkill, minimumRoll, Collections.singletonList(STALLING_EXPLANATION)));
 		return true;
 	}
 
@@ -684,8 +684,8 @@ public class StepJump extends AbstractStepWithReRoll {
 
 		// the opposing coach decides even when the jump cannot be stopped any more, the dialog explains why
 		String teamId = game.isHomePlaying() ? game.getTeamAway().getId() : game.getTeamHome().getId();
-		UtilServerDialog.showDialog(getGameState(), new DialogPlayerChoiceParameter(teamId,
-			PlayerChoiceMode.DIVING_TACKLE, divingTacklers, new String[]{divingTackleDescription(tripsJumper)}, 1), true);
+		new TurnDialogService().showDialog(getGameState(), new DialogPlayerChoiceParameter(teamId,
+			PlayerChoiceMode.DIVING_TACKLE, divingTacklers, new String[]{divingTackleDescription(tripsJumper)}, 1), game.getTeamById(teamId));
 
 		return ActionStatus.WAITING_FOR_SKILL_USE;
 	}

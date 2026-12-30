@@ -10,6 +10,7 @@ import com.fumbbl.ffb.ReRollSource;
 import com.fumbbl.ffb.ReRolledAction;
 import com.fumbbl.ffb.ReRolledActions;
 import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.SkillUse;
 import com.fumbbl.ffb.TurnMode;
 import com.fumbbl.ffb.dialog.DialogPlayerChoiceParameter;
@@ -58,7 +59,6 @@ import com.fumbbl.ffb.server.step.StepParameterSet;
 import com.fumbbl.ffb.server.step.bb2025.shared.StallingExtension;
 import com.fumbbl.ffb.server.util.OfferedSkillService;
 import com.fumbbl.ffb.server.util.ReRollRequest;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerReRoll;
 import com.fumbbl.ffb.server.util.bb2025.DodgeModifierSelectionService;
 import com.fumbbl.ffb.server.util.bb2025.ReRollModifierChoiceDialogParameterFactory;
@@ -337,8 +337,8 @@ public class StepMoveDodge extends AbstractStepWithReRoll {
 				armBarPlayer = armBarPlayers[0];
 			} else {
 				String teamId = game.getOtherTeam(game.getActingTeam()).getId();
-				UtilServerDialog.showDialog(getGameState(),
-					new DialogPlayerChoiceParameter(teamId, PlayerChoiceMode.ARM_BAR, armBarPlayers, null, 1), true);
+				new TurnDialogService().showDialog(getGameState(),
+					new DialogPlayerChoiceParameter(teamId, PlayerChoiceMode.ARM_BAR, armBarPlayers, null, 1), game.getTeamById(teamId));
 				getResult().setNextAction(StepAction.CONTINUE);
 				return;
 			}

@@ -9,6 +9,7 @@ import com.fumbbl.ffb.ReRollSource;
 import com.fumbbl.ffb.ReRolledAction;
 import com.fumbbl.ffb.ReRolledActions;
 import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.SkillUse;
 import com.fumbbl.ffb.TurnMode;
 import com.fumbbl.ffb.dialog.DialogSkillUseParameter;
@@ -40,7 +41,6 @@ import com.fumbbl.ffb.server.step.StepId;
 import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.StepParameterSet;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerReRoll;
 import com.fumbbl.ffb.util.StringTool;
 import com.fumbbl.ffb.util.UtilCards;
@@ -244,7 +244,7 @@ public class StepGoForIt extends AbstractStepWithReRoll {
 				if (gfiRerollSource != null) {
 					if (usingModifierIgnoringSkill == null && skill != null) {
 						setReRolledAction(null);
-						UtilServerDialog.showDialog(getGameState(), new DialogSkillUseParameter(actingPlayer.getPlayerId(), skill, 0), false);
+						new TurnDialogService().showDialog(getGameState(), new DialogSkillUseParameter(actingPlayer.getPlayerId(), skill, 0));
 						return ActionStatus.WAITING_FOR_SKILL_USE;
 					}
 					setReRollSource(gfiRerollSource);
@@ -261,7 +261,7 @@ public class StepGoForIt extends AbstractStepWithReRoll {
 					}
 				}
 			} else if (usingModifierIgnoringSkill == null && skill != null) {
-				UtilServerDialog.showDialog(getGameState(), new DialogSkillUseParameter(actingPlayer.getPlayerId(), skill, 0), false);
+				new TurnDialogService().showDialog(getGameState(), new DialogSkillUseParameter(actingPlayer.getPlayerId(), skill, 0));
 				return ActionStatus.WAITING_FOR_SKILL_USE;
 			} else {
 				return ActionStatus.FAILURE;

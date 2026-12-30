@@ -18,7 +18,7 @@ import com.fumbbl.ffb.server.step.StepAction;
 import com.fumbbl.ffb.server.step.StepCommandStatus;
 import com.fumbbl.ffb.server.step.bb2025.shared.StepDropFallingPlayers;
 import com.fumbbl.ffb.server.step.bb2025.shared.StepDropFallingPlayers.StepState;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.skill.bb2025.Saboteur;
 import com.fumbbl.ffb.util.UtilCards;
 
@@ -83,8 +83,8 @@ public class SaboteurBehaviour extends SkillBehaviour<Saboteur> {
 				if (attackerEligible) {
 					if (state.usingSaboteurAttacker == null) {
 						UtilCards.getSkillWithProperty(attacker, NamedProperties.canSabotageBlockerOnKnockdown)
-							.ifPresent(skill -> UtilServerDialog.showDialog(step.getGameState(),
-								new DialogSkillUseParameter(attacker.getId(), skill, 0), false));
+							.ifPresent(skill -> new TurnDialogService().showDialog(step.getGameState(),
+								new DialogSkillUseParameter(attacker.getId(), skill, 0), attacker));
 						step.getResult().setNextAction(StepAction.CONTINUE);
 						return true;
 					}
@@ -114,8 +114,8 @@ public class SaboteurBehaviour extends SkillBehaviour<Saboteur> {
 				if (defenderEligible) {
 					if (state.usingSaboteurDefender == null) {
 						UtilCards.getSkillWithProperty(defender, NamedProperties.canSabotageBlockerOnKnockdown)
-							.ifPresent(skill -> UtilServerDialog.showDialog(step.getGameState(),
-								new DialogSkillUseParameter(defender.getId(), skill, 0), true));
+							.ifPresent(skill -> new TurnDialogService().showDialog(step.getGameState(),
+								new DialogSkillUseParameter(defender.getId(), skill, 0), defender));
 						step.getResult().setNextAction(StepAction.CONTINUE);
 						return true;
 					}

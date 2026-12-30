@@ -48,7 +48,7 @@ import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.UtilServerSteps;
 import com.fumbbl.ffb.server.step.generator.Sequence;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.server.util.UtilServerInjury;
 import com.fumbbl.ffb.server.util.UtilServerPlayerMove;
 import com.fumbbl.ffb.util.ArrayTool;
@@ -378,7 +378,7 @@ public class StepHandleDropPlayerContext extends AbstractStepWithReRoll {
 		if (edges.size() == 1 && first.getSkills().size() == 1 && isPlayerSkill(first.getSkills().get(0))) {
 			playerId = first.getPlayerIds().get(0);
 			skill = first.getSkills().get(0);
-			UtilServerDialog.showDialog(getGameState(), new DialogSkillUseParameter(playerId, skill, 0), true);
+			new TurnDialogService().showDialog(getGameState(), new DialogSkillUseParameter(playerId, skill, 0), game.getPlayerById(playerId));
 			return;
 		}
 		Player<?> owner = game.getPlayerById(first.getPlayerIds().get(0));
@@ -389,9 +389,9 @@ public class StepHandleDropPlayerContext extends AbstractStepWithReRoll {
 		List<InjuryModificationOption> options = new ArrayList<>();
 		edges.forEach(edge -> options.add(edge.getOption()));
 		boolean armour = group.getPhase() == InjuryPhase.ARMOUR;
-		UtilServerDialog.showDialog(getGameState(), new DialogInjuryModificationChoiceParameter(teamId,
+		new TurnDialogService().showDialog(getGameState(), new DialogInjuryModificationChoiceParameter(teamId,
 			context.getDefenderId(), armour ? "Modify Armour" : "Modify Injury",
-			"Modify the " + (armour ? "armour" : "injury") + " roll against " + defenderName + "?", options), true);
+			"Modify the " + (armour ? "armour" : "injury") + " roll against " + defenderName + "?", options), game.getTeamById(teamId));
 	}
 
 	/**

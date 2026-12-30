@@ -3,6 +3,7 @@ package com.fumbbl.ffb.server.step.bb2025.block;
 import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.PlayerAction;
 import com.fumbbl.ffb.PlayerState;
+import com.fumbbl.ffb.TurnMode;
 import com.fumbbl.ffb.dialog.DialogFollowupChoiceParameter;
 import com.fumbbl.ffb.model.ActingPlayer;
 import com.fumbbl.ffb.model.FieldModel;
@@ -68,6 +69,7 @@ class StepFollowupTest {
 		squigRage = mock(Skill.class);
 
 		when(gameState.getGame()).thenReturn(game);
+		when(game.getTurnMode()).thenReturn(TurnMode.REGULAR);
 		when(gameState.getServer()).thenReturn(server);
 		when(server.getDebugLog()).thenReturn(mock(DebugLog.class));
 		when(gameState.getStepStack()).thenReturn(stepStack);

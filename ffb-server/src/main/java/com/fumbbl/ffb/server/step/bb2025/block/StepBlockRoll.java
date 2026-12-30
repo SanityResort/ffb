@@ -13,6 +13,7 @@ import com.fumbbl.ffb.ReRollSources;
 import com.fumbbl.ffb.ReRolledAction;
 import com.fumbbl.ffb.ReRolledActions;
 import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.SoundId;
 import com.fumbbl.ffb.dialog.DialogBlockRollPropertiesParameter;
 import com.fumbbl.ffb.factory.BlockResultFactory;
@@ -47,7 +48,6 @@ import com.fumbbl.ffb.server.step.StepId;
 import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.util.ServerUtilBlock;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerReRoll;
 import com.fumbbl.ffb.util.UtilCards;
 import com.fumbbl.ffb.util.UtilPlayer;
@@ -371,9 +371,9 @@ public class StepBlockRoll extends AbstractStepWithReRoll {
 		}
 		getResult().addReport(new ReportBlockRoll(teamId, fBlockRoll));
 
-		UtilServerDialog.showDialog(getGameState(),
+		new TurnDialogService().showDialog(getGameState(),
 			new DialogBlockRollPropertiesParameter(teamId, fNrOfDice, fBlockRoll, properties,
-				convertActionsMap(actionToSource)), (fNrOfDice < 0));
+				convertActionsMap(actionToSource)), game.getTeamById(teamId));
 	}
 
 	private void evaluateBrawlerAvailability(Game game, ActingPlayer actingPlayer,

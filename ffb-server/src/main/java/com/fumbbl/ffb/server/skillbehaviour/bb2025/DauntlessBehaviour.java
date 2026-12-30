@@ -11,7 +11,6 @@ import com.fumbbl.ffb.mechanics.Mechanic;
 import com.fumbbl.ffb.model.ActingPlayer;
 import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.Player;
-import com.fumbbl.ffb.model.Team;
 import com.fumbbl.ffb.model.property.NamedProperties;
 import com.fumbbl.ffb.model.skill.Skill;
 import com.fumbbl.ffb.net.commands.ClientCommandUseSkill;
@@ -31,7 +30,7 @@ import com.fumbbl.ffb.server.step.action.block.StepDauntless;
 import com.fumbbl.ffb.server.step.action.block.StepDauntless.StepState;
 import com.fumbbl.ffb.server.step.bb2020.StepStateMultipleRolls;
 import com.fumbbl.ffb.server.step.mixed.multiblock.StepDauntlessMultiple;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.server.util.UtilServerReRoll;
 import com.fumbbl.ffb.skill.common.Dauntless;
 import com.fumbbl.ffb.util.UtilCards;
@@ -100,10 +99,8 @@ public class DauntlessBehaviour extends SkillBehaviour<Dauntless> {
 							if (indomitable != null) {
 								doNextStep = false;
 								state.status = ActionStatus.WAITING_FOR_SKILL_USE;
-								Team actingTeam = game.isHomePlaying() ? game.getTeamHome() : game.getTeamAway();
-								UtilServerDialog.showDialog(step.getGameState(),
-									new DialogSkillUseParameter(actingPlayer.getPlayerId(), indomitable, 0),
-									actingTeam.hasPlayer(actingPlayer.getPlayer()));
+								new TurnDialogService().showDialog(step.getGameState(),
+									new DialogSkillUseParameter(actingPlayer.getPlayerId(), indomitable, 0));
 							}
 						} else if (!reRolled && UtilServerReRoll.askForReRollIfAvailable(step.getGameState(),
 							actingPlayer.getPlayer(), ReRolledActions.DAUNTLESS, minimumRoll, false)) {

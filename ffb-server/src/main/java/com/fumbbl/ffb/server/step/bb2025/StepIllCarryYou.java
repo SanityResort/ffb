@@ -5,6 +5,7 @@ import com.eclipsesource.json.JsonValue;
 import com.fumbbl.ffb.PlayerChoiceMode;
 import com.fumbbl.ffb.PlayerState;
 import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.SkillUse;
 import com.fumbbl.ffb.dialog.DialogPlayerChoiceParameter;
 import com.fumbbl.ffb.factory.IFactorySource;
@@ -24,7 +25,6 @@ import com.fumbbl.ffb.server.step.StepAction;
 import com.fumbbl.ffb.server.step.StepCommandStatus;
 import com.fumbbl.ffb.server.step.StepId;
 import com.fumbbl.ffb.server.step.UtilServerSteps;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.util.StringTool;
 import com.fumbbl.ffb.util.UtilCards;
 import com.fumbbl.ffb.util.UtilPlayer;
@@ -111,8 +111,8 @@ public class StepIllCarryYou extends AbstractStep {
 				return;
 			}
 
-			UtilServerDialog.showDialog(getGameState(), new DialogPlayerChoiceParameter(
-				actingPlayer.getPlayer().getTeam().getId(), PlayerChoiceMode.ILL_CARRY_YOU, candidates, null, 1), false);
+			new TurnDialogService().showDialog(getGameState(), new DialogPlayerChoiceParameter(
+				actingPlayer.getPlayer().getTeam().getId(), PlayerChoiceMode.ILL_CARRY_YOU, candidates, null, 1));
 			getResult().setNextAction(StepAction.CONTINUE);
 			return;
 		}

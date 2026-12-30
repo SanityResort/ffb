@@ -38,8 +38,8 @@ import com.fumbbl.ffb.server.step.generator.Pass;
 import com.fumbbl.ffb.server.step.generator.Punt;
 import com.fumbbl.ffb.server.step.generator.SequenceGenerator;
 import com.fumbbl.ffb.server.step.generator.ThrowTeamMate;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.server.util.ServerUtilBlock;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerPlayerMove;
 import com.fumbbl.ffb.util.ArrayTool;
 import com.fumbbl.ffb.util.StringTool;
@@ -198,7 +198,7 @@ public class StepEndMoving extends AbstractStep {
 		// steps like shadowing may leave a defender behind, which would be picked up by the following sequence
 		game.setDefenderId(null);
 
-		UtilServerDialog.hideDialog(getGameState());
+		new TurnDialogService().hideDialog(getGameState());
 		boolean triesToSecureBall =
 			actingPlayer.getPlayerAction() == PlayerAction.SECURE_THE_BALL &&
 				!(actingPlayer.isSufferingBloodLust() && bloodlustAction == PlayerAction.MOVE);

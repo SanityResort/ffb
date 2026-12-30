@@ -1,4 +1,4 @@
-package com.fumbbl.ffb.server.step.mixed.shared;
+package com.fumbbl.ffb.server.step.bb2025.shared;
 
 import com.eclipsesource.json.JsonObject;
 import com.eclipsesource.json.JsonValue;
@@ -26,7 +26,7 @@ import com.fumbbl.ffb.server.step.StepAction;
 import com.fumbbl.ffb.server.step.StepCommandStatus;
 import com.fumbbl.ffb.server.step.StepId;
 import com.fumbbl.ffb.server.step.UtilServerSteps;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.util.ArrayTool;
 import com.fumbbl.ffb.util.UtilPlayer;
 
@@ -35,7 +35,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
-@RulesCollection(RulesCollection.Rules.BB2020)
 @RulesCollection(RulesCollection.Rules.BB2025)
 public class StepPickMeUp extends AbstractStep {
 
@@ -89,7 +88,7 @@ public class StepPickMeUp extends AbstractStep {
 			getResult().setNextAction(StepAction.NEXT_STEP);
 			return;
 		}
-		UtilServerDialog.hideDialog(getGameState());
+		new TurnDialogService().hideDialog(getGameState());
 		Team team = game.getOtherTeam(game.getActingTeam());
 		List<Player<?>> pickMeUpPlayers =
 			Arrays.asList(UtilPlayer.findPlayersOnPitchWithProperty(game, team, NamedProperties.canStandUpTeamMates));
@@ -123,9 +122,9 @@ public class StepPickMeUp extends AbstractStep {
 			return;
 		}
 
-		UtilServerDialog.showDialog(getGameState(),
+		new TurnDialogService().showDialog(getGameState(),
 			new DialogPlayerChoiceParameter(team.getId(), PlayerChoiceMode.PICK_ME_UP, playerIds.toArray(new String[0]), null,
-				playerIds.size(), 0), false);
+				playerIds.size(), 0), team);
 	}
 
 	@Override

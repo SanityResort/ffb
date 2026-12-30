@@ -7,6 +7,7 @@ import com.fumbbl.ffb.PlayerChoiceMode;
 import com.fumbbl.ffb.ReRolledAction;
 import com.fumbbl.ffb.ReRolledActions;
 import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.SkillUse;
 import com.fumbbl.ffb.SoundId;
 import com.fumbbl.ffb.dialog.DialogPlayerChoiceParameter;
@@ -34,7 +35,6 @@ import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.StepParameterSet;
 import com.fumbbl.ffb.server.util.ServerUtilBlock;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerPlayerMove;
 import com.fumbbl.ffb.server.util.UtilServerReRoll;
 import com.fumbbl.ffb.util.StringTool;
@@ -152,8 +152,8 @@ public class StepBalefulHex extends AbstractStepWithReRoll {
 				if (eligiblePlayers.size() == 1) {
 					playerId = eligiblePlayers.get(0).getId();
 				} else {
-					UtilServerDialog.showDialog(getGameState(),
-						new DialogPlayerChoiceParameter(game.getActingTeam().getId(), PlayerChoiceMode.BALEFUL_HEX, eligiblePlayers.toArray(new Player<?>[0]), null, 1), false);
+					new TurnDialogService().showDialog(getGameState(),
+						new DialogPlayerChoiceParameter(game.getActingTeam().getId(), PlayerChoiceMode.BALEFUL_HEX, eligiblePlayers.toArray(new Player<?>[0]), null, 1));
 					getResult().setNextAction(StepAction.CONTINUE);
 					return;
 				}

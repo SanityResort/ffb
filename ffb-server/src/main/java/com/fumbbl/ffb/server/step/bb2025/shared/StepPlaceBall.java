@@ -10,6 +10,8 @@ import com.fumbbl.ffb.FieldCoordinateBounds;
 import com.fumbbl.ffb.MoveSquare;
 import com.fumbbl.ffb.PlayerState;
 import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.server.util.bb2025.TurnClockService;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.SkillUse;
 import com.fumbbl.ffb.TurnMode;
 import com.fumbbl.ffb.dialog.DialogSkillUseParameter;
@@ -34,8 +36,6 @@ import com.fumbbl.ffb.server.step.StepId;
 import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.UtilServerSteps;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
-import com.fumbbl.ffb.server.util.UtilServerTimer;
 
 import java.util.Arrays;
 import java.util.HashSet;
@@ -132,7 +132,7 @@ public class StepPlaceBall extends AbstractStep {
 	}
 
 	private void executeStep() {
-		UtilServerDialog.hideDialog(getGameState());
+		new TurnDialogService().hideDialog(getGameState());
 
 		if (playerId == null || catchScatterThrowInMode != CatchScatterThrowInMode.SCATTER_BALL) {
 			getResult().setNextAction(StepAction.NEXT_STEP);
@@ -152,12 +152,11 @@ public class StepPlaceBall extends AbstractStep {
 				adjacentSquares.stream().map(fieldCoordinate -> new MoveSquare(fieldCoordinate, 0, 0))
 					.forEach(fieldModel::add);
 				game.setTurnMode(TurnMode.SAFE_PAIR_OF_HANDS);
+				if (!ballCarrierTeamTurn) {
+					new TurnClockService().pause(getGameState());
+				}
 				break;
 			case PLACE:
-				if (!ballCarrierTeamTurn) {
-					game.setWaitingForOpponent(true);
-					UtilServerTimer.stopTurnTimer(getGameState(), System.currentTimeMillis());
-				}
 				Direction direction = game.getFieldModel().getBallCoordinate().getDirection(selectedCoordinate);
 				getResult().addReport(new ReportPlaceBallDirection(playerId, direction));
 				game.getFieldModel().setBallCoordinate(selectedCoordinate);
@@ -198,11 +197,13 @@ public class StepPlaceBall extends AbstractStep {
 		}
 
 		ballCarrierTeamTurn = game.isHomePlaying() == game.getTeamHome().hasPlayer(ballCarrier);
+		// has to be shown before the opponent becomes the acting team, otherwise the turn clock would keep running
+		new TurnDialogService().showDialog(getGameState(), new DialogSkillUseParameter(playerId, skill, 0), ballCarrier);
 		if (!ballCarrierTeamTurn) {
 			game.setHomePlaying(!game.isHomePlaying());
+			// the ball carrier's coach is the acting one now
+			game.setWaitingForOpponent(false);
 		}
-
-		UtilServerDialog.showDialog(getGameState(), new DialogSkillUseParameter(playerId, skill, 0), !game.isHomePlaying());
 	}
 
 	private void leave(Game game) {
@@ -211,6 +212,7 @@ public class StepPlaceBall extends AbstractStep {
 		if (!ballCarrierTeamTurn) {
 			game.setHomePlaying(!game.isHomePlaying());
 		}
+		new TurnClockService().resume(getGameState());
 		getResult().setNextAction(StepAction.NEXT_STEP);
 	}
 

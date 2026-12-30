@@ -6,6 +6,7 @@ import com.fumbbl.ffb.ApothecaryMode;
 import com.fumbbl.ffb.PlayerState;
 import com.fumbbl.ffb.ReRolledActions;
 import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.SkillUse;
 import com.fumbbl.ffb.TurnMode;
 import com.fumbbl.ffb.dialog.DialogSkillUseParameter;
@@ -33,7 +34,6 @@ import com.fumbbl.ffb.server.step.StepId;
 import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.StepParameterSet;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerReRoll;
 import com.fumbbl.ffb.util.StringTool;
 import com.fumbbl.ffb.util.UtilCards;
@@ -189,9 +189,9 @@ public class StepSteadyFooting extends AbstractStepWithReRoll {
 		}
 
 		if (useSkill == null) {
-			UtilServerDialog.showDialog(getGameState(),
+			new TurnDialogService().showDialog(getGameState(),
 				new DialogSkillUseParameter(player.getId(), player.getSkillWithProperty(NamedProperties.canAvoidFallingDown),
-					MINMUM_ROLL), !game.getActingTeam().hasPlayer(player));
+					MINMUM_ROLL), player);
 			getResult().setNextAction(StepAction.CONTINUE);
 			return;
 		}

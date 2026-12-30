@@ -4,12 +4,12 @@ import com.fumbbl.ffb.PlayerChoiceMode;
 import com.fumbbl.ffb.ReRolledActions;
 import com.fumbbl.ffb.RulesCollection;
 import com.fumbbl.ffb.RulesCollection.Rules;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.TurnMode;
 import com.fumbbl.ffb.dialog.DialogPlayerChoiceParameter;
 import com.fumbbl.ffb.model.ActingPlayer;
 import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.Player;
-import com.fumbbl.ffb.model.Team;
 import com.fumbbl.ffb.model.property.NamedProperties;
 import com.fumbbl.ffb.net.commands.ClientCommandUseSkill;
 import com.fumbbl.ffb.report.mixed.ReportTentaclesShadowingRoll;
@@ -23,7 +23,6 @@ import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.bb2025.move.StepShadowing;
 import com.fumbbl.ffb.server.step.bb2025.move.StepShadowing.StepState;
 import com.fumbbl.ffb.server.util.ServerUtilBlock;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerPlayerMove;
 import com.fumbbl.ffb.server.util.UtilServerReRoll;
 import com.fumbbl.ffb.skill.bb2025.Shadowing;
@@ -49,7 +48,7 @@ public class ShadowingBehaviour extends SkillBehaviour<Shadowing> {
 			public boolean handleExecuteStepHook(StepShadowing step, StepState state) {
 				Game game = step.getGameState().getGame();
 				ActingPlayer actingPlayer = game.getActingPlayer();
-				UtilServerDialog.hideDialog(step.getGameState());
+				new TurnDialogService().hideDialog(step.getGameState());
 				boolean doNextStep = true;
 				boolean doShadowing = (!state.usingDivingTackle && (game.getTurnMode() != TurnMode.KICKOFF_RETURN) 
 					&& !actingPlayer.getPlayer().hasSkillProperty(NamedProperties.movesRandomly));
@@ -67,10 +66,9 @@ public class ShadowingBehaviour extends SkillBehaviour<Shadowing> {
 
 					if (ArrayTool.isProvided(shadowers)) {
 						String teamId = game.isHomePlaying() ? game.getTeamAway().getId() : game.getTeamHome().getId();
-						Team actingTeam = game.isHomePlaying() ? game.getTeamHome() : game.getTeamAway();
-						UtilServerDialog.showDialog(step.getGameState(),
+						new TurnDialogService().showDialog(step.getGameState(),
 							new DialogPlayerChoiceParameter(teamId, PlayerChoiceMode.SHADOWING, shadowers, null, 1),
-							!actingTeam.getId().equals(teamId));
+							game.getTeamById(teamId));
 						doNextStep = false;
 					} else {
 						state.usingShadowing = false;

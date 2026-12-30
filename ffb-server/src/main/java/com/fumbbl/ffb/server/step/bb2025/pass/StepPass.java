@@ -10,6 +10,7 @@ import com.fumbbl.ffb.PlayerAction;
 import com.fumbbl.ffb.ReRollSource;
 import com.fumbbl.ffb.ReRolledActions;
 import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.SkillUse;
 import com.fumbbl.ffb.dialog.DialogSkillUseParameter;
 import com.fumbbl.ffb.factory.IFactorySource;
@@ -20,7 +21,6 @@ import com.fumbbl.ffb.mechanics.PassMechanic;
 import com.fumbbl.ffb.mechanics.PassResult;
 import com.fumbbl.ffb.model.ActingPlayer;
 import com.fumbbl.ffb.model.Game;
-import com.fumbbl.ffb.model.Team;
 import com.fumbbl.ffb.model.property.NamedProperties;
 import com.fumbbl.ffb.model.skill.Skill;
 import com.fumbbl.ffb.modifiers.PassContext;
@@ -43,7 +43,6 @@ import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.StepParameterSet;
 import com.fumbbl.ffb.server.step.mixed.pass.state.PassState;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerReRoll;
 import com.fumbbl.ffb.util.StringTool;
 import com.fumbbl.ffb.util.UtilCards;
@@ -243,10 +242,9 @@ public class StepPass extends AbstractStepWithReRoll {
 				if (passingReroll != null && !state.isPassSkillUsed()) {
 					doNextStep = false;
 					state.setPassSkillUsed(true);
-					Team actingTeam = game.isHomePlaying() ? game.getTeamHome() : game.getTeamAway();
-					UtilServerDialog.showDialog(getGameState(),
+					new TurnDialogService().showDialog(getGameState(),
 						new DialogSkillUseParameter(game.getThrowerId(), passingReroll.getSkill(game), minimumRoll, modificationSkill),
-						actingTeam.hasPlayer(game.getThrower()));
+						game.getThrower());
 				} else {
 					if (UtilServerReRoll.askForReRollIfAvailable(getGameState(), game.getThrower(), ReRolledActions.PASS,
 						minimumRoll, PassResult.FUMBLE == state.getResult(), modificationSkill)) {
@@ -267,7 +265,7 @@ public class StepPass extends AbstractStepWithReRoll {
 		if (usingModifyingSkill == null) {
 			Skill modifyingSkill = getModifyingSkill(mechanic, passingDistance, passModifiers, isBomb);
 			if (modifyingSkill != null) {
-				UtilServerDialog.showDialog(getGameState(), new DialogSkillUseParameter(getGameState().getGame().getThrowerId(), modifyingSkill, 0), false);
+				new TurnDialogService().showDialog(getGameState(), new DialogSkillUseParameter(getGameState().getGame().getThrowerId(), modifyingSkill, 0), getGameState().getGame().getThrower());
 				return true;
 			}
 		}
@@ -293,9 +291,9 @@ public class StepPass extends AbstractStepWithReRoll {
 		if (state.getResult() == PassResult.SAVED_FUMBLE) {
 			Skill safePass = game.getThrower().getSkillWithProperty(NamedProperties.dontDropFumbles);
 			if (usingSafePass == null) {				
-				UtilServerDialog.showDialog(getGameState(),
+				new TurnDialogService().showDialog(getGameState(),
 					new DialogSkillUseParameter(game.getThrowerId(), safePass, 0, false),
-					game.getTeamHome().hasPlayer(game.getThrower()));
+					game.getThrower());
 				return false;
 			} else if (!usingSafePass) {
 				state.setResult(PassResult.FUMBLE);

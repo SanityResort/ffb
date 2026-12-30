@@ -28,7 +28,7 @@ import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.bb2025.ttm.StepThrowTeamMate;
 import com.fumbbl.ffb.server.step.bb2025.ttm.StepThrowTeamMate.StepState;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.server.util.UtilServerReRoll;
 import com.fumbbl.ffb.skill.mixed.ThrowTeamMate;
 
@@ -64,7 +64,7 @@ public class ThrowTeamMateBehaviour extends SkillBehaviour<ThrowTeamMate> {
 					game.getTurnData().setTtmUsed(true);
 					rerolledAction = ReRolledActions.THROW_TEAM_MATE;
 				}
-				UtilServerDialog.hideDialog(step.getGameState());
+				new TurnDialogService().hideDialog(step.getGameState());
 				Player<?> thrower = game.getActingPlayer().getPlayer();
 				boolean doRoll = true;
 				if (rerolledAction == step.getReRolledAction()) {

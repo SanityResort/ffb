@@ -3,6 +3,7 @@ package com.fumbbl.ffb.server.step.bb2025.ttm;
 import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.IDialogParameter;
 import com.fumbbl.ffb.PlayerState;
+import com.fumbbl.ffb.TurnMode;
 import com.fumbbl.ffb.dialog.DialogSkillUseParameter;
 import com.fumbbl.ffb.mechanics.PassResult;
 import com.fumbbl.ffb.model.ActingPlayer;
@@ -78,6 +79,8 @@ class StepSwoopTest {
 		Player<?> thrownPlayer = mock(Player.class);
 
 		when(gameState.getGame()).thenReturn(game);
+		when(game.getTurnMode()).thenReturn(TurnMode.REGULAR);
+		when(game.getTeamHome()).thenReturn(team);
 		when(gameState.getServer()).thenReturn(server);
 		when(server.getDebugLog()).thenReturn(mock(DebugLog.class));
 		when(gameState.getStepStack()).thenReturn(stepStack);

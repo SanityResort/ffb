@@ -18,7 +18,7 @@ import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.net.ReceivedCommand;
 import com.fumbbl.ffb.server.step.*;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.server.util.UtilServerPlayerMove;
 import com.fumbbl.ffb.util.UtilCards;
 import com.fumbbl.ffb.util.bb2025.SquigRageService;
@@ -142,8 +142,8 @@ public class StepFollowup extends AbstractStep {
 				boolean defenderHasTacklezones = oldDefenderState.hasTacklezones();
 				if (usingSkillPreventingFollowUp == null) {
 					if (defenderHasTacklezones) {
-						UtilServerDialog.showDialog(getGameState(),
-							new DialogSkillUseParameter(game.getDefenderId(), skillPreventsFollowingUp, 0), true);
+						new TurnDialogService().showDialog(getGameState(),
+							new DialogSkillUseParameter(game.getDefenderId(), skillPreventsFollowingUp, 0), game.getDefender());
 						return;
 					} else {
 						getResult().addReport(new ReportSkillUse(game.getDefenderId(), skillPreventsFollowingUp, false, SkillUse.NO_TACKLEZONE));
@@ -171,7 +171,7 @@ public class StepFollowup extends AbstractStep {
 			if (skillForcesFollowup != null && !defenderState.isDistracted() && followupChoice == null
 					&& usingSkillPreventingFollowUp != null && !usingSkillPreventingFollowUp && !cannotFollow) {
 				if (usingSkillForcingFollowUp == null) {
-					UtilServerDialog.showDialog(getGameState(), new DialogSkillUseParameter(game.getDefenderId(), skillForcesFollowup, 0), true);
+					new TurnDialogService().showDialog(getGameState(), new DialogSkillUseParameter(game.getDefenderId(), skillForcesFollowup, 0), game.getDefender());
 					return;
 				} else {
 					if (usingSkillForcingFollowUp) {
@@ -185,7 +185,7 @@ public class StepFollowup extends AbstractStep {
 			if (followupChoice == null
 				&& usingSkillPreventingFollowUp != null
 				&& !Boolean.TRUE.equals(usingSkillForcingFollowUp)) {
-				UtilServerDialog.showDialog(getGameState(), new DialogFollowupChoiceParameter(), false);
+				new TurnDialogService().showDialog(getGameState(), new DialogFollowupChoiceParameter());
 			}
 
 		}

@@ -16,7 +16,7 @@ import com.fumbbl.ffb.server.step.IStep;
 import com.fumbbl.ffb.server.step.StepAction;
 import com.fumbbl.ffb.server.step.generator.Select;
 import com.fumbbl.ffb.server.step.generator.SequenceGenerator;
-import com.fumbbl.ffb.server.util.UtilServerDialog;
+import com.fumbbl.ffb.server.util.bb2025.TurnDialogService;
 import com.fumbbl.ffb.server.util.UtilServerGame;
 import com.fumbbl.ffb.util.UtilActingPlayer;
 import com.fumbbl.ffb.util.bb2025.SquigRageService;
@@ -96,7 +96,7 @@ public class DeclaredActionChange {
 	public void returnToActionSelection(IStep step) {
 		GameState gameState = step.getGameState();
 		withdraw(gameState);
-		UtilServerDialog.hideDialog(gameState);
+		new TurnDialogService().hideDialog(gameState);
 		gameState.getStepStack().clear();
 		SequenceGeneratorFactory factory = gameState.getGame().getFactory(FactoryType.Factory.SEQUENCE_GENERATOR);
 		((Select) factory.forName(SequenceGenerator.Type.Select.name()))
