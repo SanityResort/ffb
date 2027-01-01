@@ -38,7 +38,6 @@ import com.fumbbl.ffb.util.UtilCards;
 import java.util.Arrays;
 
 @RulesCollection(RulesCollection.Rules.BB2020)
-@RulesCollection(RulesCollection.Rules.BB2025)
 public class StepThrowKeg extends AbstractStepWithReRoll {
 
 	private String playerId;

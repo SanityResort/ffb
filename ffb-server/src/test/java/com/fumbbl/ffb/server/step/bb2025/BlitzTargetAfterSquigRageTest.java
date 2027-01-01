@@ -2,6 +2,7 @@ package com.fumbbl.ffb.server.step.bb2025;
 
 import com.fumbbl.ffb.FactoryType;
 import com.fumbbl.ffb.IDialogParameter;
+import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.PlayerAction;
 import com.fumbbl.ffb.PlayerState;
 import com.fumbbl.ffb.TurnMode;
@@ -86,6 +87,9 @@ class BlitzTargetAfterSquigRageTest {
 		when(game.getActingTeam()).thenReturn(team);
 		when(game.getLastTurnMode()).thenReturn(TurnMode.REGULAR);
 		when(team.getId()).thenReturn("team");
+		when(squig.getTeam()).thenReturn(team);
+		when(opponent.getTeam()).thenReturn(mock(Team.class));
+		when(fieldModel.getPlayerCoordinate(opponent)).thenReturn(new FieldCoordinate(7, 7));
 		when(squig.getId()).thenReturn("squig");
 		when(opponent.getId()).thenReturn("opponent");
 		when(squig.getSkillWithProperty(NamedProperties.requiresRageRollBeforeDeclaringAction)).thenReturn(squigRage);
@@ -101,6 +105,7 @@ class BlitzTargetAfterSquigRageTest {
 
 		utilServerDialog = mockStatic(UtilServerDialog.class);
 		utilServerSteps = mockStatic(UtilServerSteps.class);
+		utilServerSteps.when(() -> UtilServerSteps.checkCommandIsFromCurrentPlayer(any(), any())).thenReturn(true);
 	}
 
 	@AfterEach
@@ -198,7 +203,6 @@ class BlitzTargetAfterSquigRageTest {
 		when(mechanic.isActivationWithoutDeclaredAction(PlayerAction.SQUIG_RAGE)).thenReturn(true);
 		actingPlayer.setOldPlayerState(new PlayerState(PlayerState.STANDING).changeActive(true));
 		when(fieldModel.getPlayerState(squig)).thenReturn(new PlayerState(PlayerState.MOVING).changeActive(true));
-		utilServerSteps.when(() -> UtilServerSteps.checkCommandIsFromCurrentPlayer(any(), any())).thenReturn(true);
 		StepStack stepStack = mock(StepStack.class);
 		when(gameState.getStepStack()).thenReturn(stepStack);
 		when(gameState.getPassState()).thenReturn(mock(PassState.class));

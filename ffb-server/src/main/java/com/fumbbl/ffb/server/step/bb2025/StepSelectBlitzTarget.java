@@ -13,6 +13,8 @@ import com.fumbbl.ffb.dialog.DialogConfirmEndActionParameter;
 import com.fumbbl.ffb.dialog.DialogSelectBlitzTargetParameter;
 import com.fumbbl.ffb.factory.IFactorySource;
 import com.fumbbl.ffb.json.UtilJson;
+import com.fumbbl.ffb.mechanics.GameMechanic;
+import com.fumbbl.ffb.mechanics.Mechanic;
 import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.Player;
 import com.fumbbl.ffb.model.TargetSelectionState;
@@ -29,6 +31,7 @@ import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.factory.SequenceGeneratorFactory;
 import com.fumbbl.ffb.server.net.ReceivedCommand;
 import com.fumbbl.ffb.server.step.AbstractStep;
+import com.fumbbl.ffb.server.step.EndTurnCommandValidator;
 import com.fumbbl.ffb.server.step.IStepLabel;
 import com.fumbbl.ffb.server.step.StepAction;
 import com.fumbbl.ffb.server.step.StepCommandStatus;
@@ -49,8 +52,12 @@ import com.fumbbl.ffb.server.step.generator.Sequence;
 import com.fumbbl.ffb.server.step.generator.SequenceGenerator;
 import com.fumbbl.ffb.server.step.generator.ThenIStartedBlastin;
 import com.fumbbl.ffb.server.step.generator.Treacherous;
+import com.fumbbl.ffb.server.util.OfferedSkillService;
+import com.fumbbl.ffb.server.util.RejectedCommandLogger;
 import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerGame;
+import com.fumbbl.ffb.server.util.bb2025.ActionTargetService;
+import com.fumbbl.ffb.server.util.bb2025.PartnerPickUpService;
 import com.fumbbl.ffb.util.bb2025.SquigRageService;
 
 import java.util.Arrays;
@@ -95,14 +102,24 @@ public class StepSelectBlitzTarget extends AbstractStep {
 		getResult().setNextAction(StepAction.CONTINUE);
 
 		StepCommandStatus status = super.handleCommand(pReceivedCommand);
-		if (status == StepCommandStatus.UNHANDLED_COMMAND) {
+		if (status == StepCommandStatus.UNHANDLED_COMMAND
+			&& UtilServerSteps.checkCommandIsFromCurrentPlayer(getGameState(), pReceivedCommand)) {
+			Game game = getGameState().getGame();
+			Player<?> blitzer = game.getActingPlayer().getPlayer();
 			switch (pReceivedCommand.getId()) {
 				case CLIENT_TARGET_SELECTED:
-					selectedPlayerId = ((ClientCommandTargetSelected) pReceivedCommand.getCommand()).getTargetPlayerId();
+					String targetPlayerId = ((ClientCommandTargetSelected) pReceivedCommand.getCommand()).getTargetPlayerId();
+					// selecting the blitzing player cancels the action
+					if (blitzer == null || (!blitzer.getId().equals(targetPlayerId)
+						&& !new ActionTargetService().canBeBlitzed(game, targetPlayerId))) {
+						reject(pReceivedCommand, "illegal blitz target");
+						break;
+					}
+					selectedPlayerId = targetPlayerId;
 					status = StepCommandStatus.EXECUTE_STEP;
 					break;
 				case CLIENT_END_TURN:
-					if (UtilServerSteps.checkCommandIsFromCurrentPlayer(getGameState(), pReceivedCommand)) {
+					if (new EndTurnCommandValidator().isValid(getGameState(), pReceivedCommand)) {
 						endTurn = true;
 						checkForgo = true;
 						status = StepCommandStatus.EXECUTE_STEP;
@@ -111,6 +128,10 @@ public class StepSelectBlitzTarget extends AbstractStep {
 				case CLIENT_USE_SKILL:
 					ClientCommandUseSkill commandUseSkill = (ClientCommandUseSkill) pReceivedCommand.getCommand();
 					if (commandUseSkill.isSkillUsed()) {
+						if (!isSkillUseAllowed(commandUseSkill.getSkill())) {
+							reject(pReceivedCommand, "skill is not available");
+							break;
+						}
 						status = StepCommandStatus.SKIP_STEP;
 						if (commandUseSkill.getSkill().hasSkillProperty(NamedProperties.canStabTeamMateForBall)) {
 							getGameState().pushCurrentStepOnStack();
@@ -137,7 +158,6 @@ public class StepSelectBlitzTarget extends AbstractStep {
 							generator.pushSequence(new LookIntoMyEyes.SequenceParams(getGameState(), false, gotoLabelOnEnd));
 							getResult().setNextAction(StepAction.NEXT_STEP);
 						} else if (commandUseSkill.getSkill().hasSkillProperty(NamedProperties.canGazeAutomatically)) {
-							Game game = getGameState().getGame();
 							PlayerState playerState = game.getFieldModel().getPlayerState(game.getActingPlayer().getPlayer());
 							getGameState().pushCurrentStepOnStack();
 							BlackInk generator = (BlackInk) getGameState().getGame().getFactory(FactoryType.Factory.SEQUENCE_GENERATOR)
@@ -169,6 +189,11 @@ public class StepSelectBlitzTarget extends AbstractStep {
 					}
 					break;
 				case CLIENT_USE_TEAM_MATES_WISDOM:
+					GameMechanic gameMechanic = game.getMechanic(Mechanic.Type.GAME);
+					if (blitzer == null || !gameMechanic.isWisdomAvailable(game, blitzer)) {
+						reject(pReceivedCommand, "skill is not available");
+						break;
+					}
 					status = StepCommandStatus.SKIP_STEP;
 					getGameState().pushCurrentStepOnStack();
 					Sequence sequence = new Sequence(getGameState());
@@ -178,9 +203,7 @@ public class StepSelectBlitzTarget extends AbstractStep {
 					break;
 				case CLIENT_ACTING_PLAYER:
 					// after rolling for Squig Rage the blitz may be changed into a different action before selecting a target
-					Game game = getGameState().getGame();
-					if (UtilServerSteps.checkCommandIsFromCurrentPlayer(getGameState(), pReceivedCommand)
-						&& declaredActionChange.isRequested(game, (ClientCommandActingPlayer) pReceivedCommand.getCommand())) {
+					if (declaredActionChange.isRequested(game, (ClientCommandActingPlayer) pReceivedCommand.getCommand())) {
 						game.setTurnMode(game.getLastTurnMode());
 						declaredActionChange.returnToActionSelection(this);
 						status = StepCommandStatus.SKIP_STEP;
@@ -198,6 +221,21 @@ public class StepSelectBlitzTarget extends AbstractStep {
 			executeStep();
 		}
 		return status;
+	}
+
+	private boolean isSkillUseAllowed(Skill skill) {
+		if (skill == null) {
+			return false;
+		}
+		if (skill.hasSkillProperty(NamedProperties.canCarryPartner)) {
+			return new PartnerPickUpService().canPickUp(getGameState());
+		}
+		Game game = getGameState().getGame();
+		return new OfferedSkillService().hasUnused(game, game.getActingPlayer().getPlayer(), skill);
+	}
+
+	private void reject(ReceivedCommand receivedCommand, String reason) {
+		new RejectedCommandLogger().log(this, receivedCommand, reason);
 	}
 
 	@Override

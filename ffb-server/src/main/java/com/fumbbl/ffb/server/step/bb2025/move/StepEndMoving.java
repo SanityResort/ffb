@@ -151,7 +151,8 @@ public class StepEndMoving extends AbstractStep {
 	@Override
 	public StepCommandStatus handleCommand(ReceivedCommand pReceivedCommand) {
 		StepCommandStatus commandStatus = super.handleCommand(pReceivedCommand);
-		if (commandStatus == StepCommandStatus.UNHANDLED_COMMAND) {
+		if (commandStatus == StepCommandStatus.UNHANDLED_COMMAND && dispatchPlayerAction != null
+			&& UtilServerSteps.checkCommandIsFromCurrentPlayer(getGameState(), pReceivedCommand)) {
 			switch (pReceivedCommand.getId()) {
 				// commands redirected from initMoving
 				// add proper sequence to stack, repeat command once more -->
@@ -166,17 +167,13 @@ public class StepEndMoving extends AbstractStep {
 				case CLIENT_ACTING_PLAYER:
 					ClientCommandActingPlayer clientCommandActingPlayer =
 						(ClientCommandActingPlayer) pReceivedCommand.getCommand();
-					switch (clientCommandActingPlayer.getPlayerAction()) {
-						case PUNT:
-							commandStatus = dispatchPlayerAction(dispatchPlayerAction);
-							break;
-						default:
-							break;
+					if (clientCommandActingPlayer.getPlayerAction() == PlayerAction.PUNT) {
+						commandStatus = dispatchPlayerAction(dispatchPlayerAction);
 					}
 					break;
 				case CLIENT_USE_SKILL:
 					ClientCommandUseSkill useSkill = (ClientCommandUseSkill) pReceivedCommand.getCommand();
-					if (useSkill.isSkillUsed() &&
+					if (useSkill.isSkillUsed() && useSkill.getSkill() != null &&
 						useSkill.getSkill().hasSkillProperty(NamedProperties.canAddBlockDie)) {
 						commandStatus = dispatchPlayerAction(dispatchPlayerAction);
 					}

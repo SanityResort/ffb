@@ -1,6 +1,6 @@
 # BB2025: Server-Side Validation of Client Input in Steps
 
-Status: **in progress**. WP0, WP1 and 12.1 are done, WP2, WP5, WP6 and WP10 are partly covered by other changes. See the checklist in §5.1.
+Status: **in progress**. WP0, WP1, WP2 and 12.1 are done, WP5, WP6 and WP10 are partly covered by other changes. See the checklist in §5.1.
 Scope: **BB2025 only** for steps. `bb2016` and `bb2020` keep their current behaviour (see §3.1).
 The command handlers in WP12 are not ruleset specific and are fixed for all rulesets.
 Basis: audit of all server steps that accept client commands, done by code reading at commit `4a0f9d4`,
@@ -174,10 +174,21 @@ Update this list in the pull request that implements a row. Entries are in the o
   - Dialogs name the asked team via `AddressedDialogParameter` (`TeamDialogParameter`, `PlayerDialogParameter`).
     `AddressedDialogParameterTest` fails for a new dialog without it and lists the dialogs that do not know who is asked.
   - `OfferedPlayerChoiceService` is not used by any step yet, that is part of the following packages.
-- [ ] **WP2** Activation, action declaration and action targets: 2.1 – 2.18 (**next**)
-  - [ ] 2.4 partly done: `BlockCommandValidator` rejects a block against the acting player, `BlitzTargetValidator` a
-    blitz block against another player than the declared target. Open: action, adjacency, team and player state.
-- [ ] **WP4** Block sequence: 4.1 – 4.20
+- [x] **WP2** Activation, action declaration and action targets: 2.1 – 2.18. Tests: `ActionValidationTest`
+  (`ffb-statetest`), `BlitzTargetValidationTest`
+  - 2.1: an action that is not available (turn limit) is ignored now, before it skipped the step.
+  - 2.4: the target is checked where the command arrives (`CLIENT_BLOCK` and the additional block die) and not in
+    `StepInitBlocking.executeStep`, as the server supplies defenders itself there (Ball & Chain, Frenzy, Squig Rage). The
+    block kind selection (`SELECT_BLOCK_KIND`) only accepts the given defender. Stab, Chainsaw, Projectile Vomit, Breathe
+    Fire and Chomp additionally require the skill, this was not part of the audit.
+  - 2.5 – 2.7, 2.13: `StepInitPassing` and `StepThrowKeg` are split, the `mixed` versions serve `bb2020` only.
+  - 2.8 – 2.10, 2.13, 2.14: the target rules are in `ActionTargetService`. I'll Carry You is checked by
+    `PartnerPickUpService`.
+  - 2.10: `StepInitThrowTeamMate` stores the state of the picked up player to restore it when another one is selected.
+    Older saves do not have it, the player is put down standing then.
+  - 2.12: the player states of the targets are taken from the server, those in the command are ignored.
+  - 2.15 / 2.16: the additional block die is ignored if the client would not offer it, e.g. when it makes no difference.
+- [ ] **WP4** Block sequence: 4.1 – 4.20 (**next**)
 - [ ] **WP9** Setup and kickoff events: 9.1 – 9.16
 - [ ] **WP10** Pre-game, inducements, end of game: 10.1 – 10.10
   - [x] 10.1 `StepBuyInducements` checks sender, team and phase

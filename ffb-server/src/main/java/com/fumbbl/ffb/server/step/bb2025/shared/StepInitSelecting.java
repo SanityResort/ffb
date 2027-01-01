@@ -6,6 +6,8 @@ import com.fumbbl.ffb.*;
 import com.fumbbl.ffb.dialog.DialogConfirmEndActionParameter;
 import com.fumbbl.ffb.factory.IFactorySource;
 import com.fumbbl.ffb.json.UtilJson;
+import com.fumbbl.ffb.mechanics.GameMechanic;
+import com.fumbbl.ffb.mechanics.Mechanic;
 import com.fumbbl.ffb.model.*;
 import com.fumbbl.ffb.model.property.NamedProperties;
 import com.fumbbl.ffb.model.skill.Skill;
@@ -26,15 +28,25 @@ import com.fumbbl.ffb.server.step.generator.IllCarryYou;
 import com.fumbbl.ffb.server.step.generator.Select;
 import com.fumbbl.ffb.server.step.generator.SequenceGenerator;
 import com.fumbbl.ffb.server.step.mixed.pass.state.PassState;
+import com.fumbbl.ffb.server.util.OfferedSkillService;
+import com.fumbbl.ffb.server.util.RejectedCommandLogger;
 import com.fumbbl.ffb.server.util.ServerUtilBlock;
 import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerGame;
 import com.fumbbl.ffb.server.util.UtilServerPlayerMove;
+import com.fumbbl.ffb.server.util.bb2025.ActionTargetService;
+import com.fumbbl.ffb.server.util.bb2025.BlockTargetService;
+import com.fumbbl.ffb.server.util.bb2025.PartnerPickUpService;
+import com.fumbbl.ffb.server.util.bb2025.PassDeclarationService;
+import com.fumbbl.ffb.server.util.bb2025.PlayerActionChangeService;
+import com.fumbbl.ffb.server.util.bb2025.PlayerActionLegalityService;
 import com.fumbbl.ffb.util.StringTool;
 import com.fumbbl.ffb.util.UtilCards;
 import com.fumbbl.ffb.util.UtilPlayer;
 import com.fumbbl.ffb.util.bb2025.SquigRageService;
 import com.fumbbl.ffb.util.bb2025.TurnActionLimitService;
+
+import java.util.List;
 
 /**
  * Step to init the select sequence.
@@ -66,6 +78,13 @@ public final class StepInitSelecting extends AbstractStep {
 
 	private final StallingExtension stallingExtension = new StallingExtension();
 	private final TurnActionLimitService turnActionLimitService = new TurnActionLimitService();
+	private final PlayerActionLegalityService playerActionLegalityService = new PlayerActionLegalityService();
+	private final PlayerActionChangeService playerActionChangeService = new PlayerActionChangeService();
+	private final BlockTargetService blockTargetService = new BlockTargetService();
+	private final PassDeclarationService passDeclarationService = new PassDeclarationService();
+	private final ActionTargetService actionTargetService = new ActionTargetService();
+	private final PartnerPickUpService partnerPickUpService = new PartnerPickUpService();
+	private final OfferedSkillService offeredSkillService = new OfferedSkillService();
 	private final SquigRageService squigRageService = new SquigRageService();
 	private final DeclaredActionChange declaredActionChange = new DeclaredActionChange();
 
@@ -139,6 +158,11 @@ public final class StepInitSelecting extends AbstractStep {
 						break;
 					}
 					if (StringTool.isProvided(actingPlayerCommand.getPlayerId())
+						&& !isDeclarationAllowed(game, actingPlayerCommand)) {
+						reject(pReceivedCommand, "player can not be activated with " + actingPlayerCommand.getPlayerAction());
+						break;
+					}
+					if (StringTool.isProvided(actingPlayerCommand.getPlayerId())
 						&& game.getActingTeam() == selectedPlayer.getTeam() && playerState != null && playerState.isActive()
 						// the moving player of a pass block is the one whose action was interrupted by a dump-off
 						&& !(game.getTurnMode().isPassBlock() && playerState.getBase() == PlayerState.MOVING)
@@ -177,8 +201,9 @@ public final class StepInitSelecting extends AbstractStep {
 						commandStatus = StepCommandStatus.EXECUTE_STEP;
 
 					} else if (!StringTool.isProvided(actingPlayerCommand.getPlayerId()) && actingPlayer.getPlayerId() != null) {
-						boolean unusedBlitz = actingPlayer.getPlayerAction().isBlitzing() && !actingPlayer.hasBlocked();
-						boolean unusedGaze = actingPlayer.getPlayerAction().isGaze() && UtilCards.hasUnusedSkillWithProperty(actingPlayer, NamedProperties.inflictsConfusion);
+						PlayerAction declaredAction = actingPlayer.getPlayerAction();
+						boolean unusedBlitz = declaredAction != null && declaredAction.isBlitzing() && !actingPlayer.hasBlocked();
+						boolean unusedGaze = declaredAction != null && declaredAction.isGaze() && UtilCards.hasUnusedSkillWithProperty(actingPlayer, NamedProperties.inflictsConfusion);
 						boolean onlyMarkedAsStandingUp = actingPlayer.hasOnlyStandingUpMove();
 						boolean usingAvoidDodge = actingPlayer.getPlayer().hasActiveEnhancement(NamedProperties.canAvoidDodging);
 						Skill carrySkill = actingPlayer.getPlayer().getSkillWithProperty(NamedProperties.canCarryPartner);
@@ -273,6 +298,10 @@ public final class StepInitSelecting extends AbstractStep {
 					ClientCommandFoul foulCommand = (ClientCommandFoul) pReceivedCommand.getCommand();
 					if (UtilServerSteps.checkCommandWithActingPlayer(getGameState(), foulCommand)
 						&& (!game.getTurnData().isFoulUsed() || actingPlayer.getPlayer().hasSkillProperty(NamedProperties.allowsAdditionalFoul))) {
+						if (!actionTargetService.canFoul(game, foulCommand.getDefenderId(), foulCommand.isUsingChainsaw())) {
+							reject(pReceivedCommand, "illegal foul target");
+							break;
+						}
 						publishParameter(new StepParameter(StepParameterKey.FOUL_DEFENDER_ID, foulCommand.getDefenderId()));
 						publishParameter(new StepParameter(StepParameterKey.USING_CHAINSAW, foulCommand.isUsingChainsaw()));
 						UtilServerSteps.changePlayerAction(this, actingPlayer.getPlayerId(), PlayerAction.FOUL, false);
@@ -284,6 +313,11 @@ public final class StepInitSelecting extends AbstractStep {
 					ClientCommandBlock blockCommand = (ClientCommandBlock) pReceivedCommand.getCommand();
 					if (new BlockCommandValidator().isValid(getGameState(), blockCommand)
 						&& new BlitzTargetValidator().isValid(getGameState(), blockCommand)) {
+						if (!blockTargetService.isValidTarget(game, blockCommand.getDefenderId())
+							|| !blockTargetService.canUseAttack(game, blockCommand)) {
+							reject(pReceivedCommand, "illegal block target or kind of attack");
+							break;
+						}
 						publishParameter(new StepParameter(StepParameterKey.BLOCK_DEFENDER_ID, blockCommand.getDefenderId()));
 						publishParameter(new StepParameter(StepParameterKey.USING_STAB, blockCommand.isUsingStab()));
 						publishParameter(new StepParameter(StepParameterKey.USING_CHAINSAW, blockCommand.isUsingChainsaw()));
@@ -302,6 +336,10 @@ public final class StepInitSelecting extends AbstractStep {
 				case CLIENT_GAZE:
 					ClientCommandGaze gazeCommand = (ClientCommandGaze) pReceivedCommand.getCommand();
 					if (UtilServerSteps.checkCommandWithActingPlayer(getGameState(), gazeCommand)) {
+						if (!actionTargetService.canGaze(game, gazeCommand.getVictimId())) {
+							reject(pReceivedCommand, "illegal gaze target");
+							break;
+						}
 						publishParameter(new StepParameter(StepParameterKey.GAZE_VICTIM_ID, gazeCommand.getVictimId()));
 						UtilServerSteps.changePlayerAction(this, actingPlayer.getPlayerId(), PlayerAction.GAZE, false);
 						fDispatchPlayerAction = PlayerAction.GAZE;
@@ -310,27 +348,19 @@ public final class StepInitSelecting extends AbstractStep {
 					break;
 				case CLIENT_PASS:
 					ClientCommandPass passCommand = (ClientCommandPass) pReceivedCommand.getCommand();
-					boolean keepsPassAction = (actingPlayer.getPlayer() != null) && ((actingPlayer.getPlayerAction() == PlayerAction.HAIL_MARY_PASS)
-						|| (actingPlayer.getPlayerAction() == PlayerAction.THROW_BOMB)
-						|| (actingPlayer.getPlayerAction() == PlayerAction.HAIL_MARY_BOMB));
-					PlayerAction passAction = keepsPassAction ? actingPlayer.getPlayerAction() : PlayerAction.PASS;
+					PlayerAction passAction = passDeclarationService.passAction(actingPlayer);
 					if (UtilServerSteps.checkCommandWithActingPlayer(getGameState(), passCommand)
 						&& turnActionLimitService.isActionAvailable(game, actingPlayer.getPlayer(), passAction)) {
-						if (passCommand.getTargetCoordinate() != null) {
-							if (game.isHomePlaying()) {
-								publishParameter(
-									new StepParameter(StepParameterKey.TARGET_COORDINATE, passCommand.getTargetCoordinate()));
-							} else {
-								publishParameter(
-									new StepParameter(StepParameterKey.TARGET_COORDINATE, passCommand.getTargetCoordinate().transform()));
-							}
+						FieldCoordinate passCoordinate = toHomePerspective(game, passCommand.getTargetCoordinate());
+						if (!passDeclarationService.isPassAllowed(game, passCoordinate)) {
+							reject(pReceivedCommand, "illegal pass");
+							break;
 						}
-						if (keepsPassAction) {
-							fDispatchPlayerAction = passAction;
-						} else {
+						publishParameter(new StepParameter(StepParameterKey.TARGET_COORDINATE, passCoordinate));
+						if (passAction == PlayerAction.PASS) {
 							UtilServerSteps.changePlayerAction(this, actingPlayer.getPlayerId(), PlayerAction.PASS, false);
-							fDispatchPlayerAction = PlayerAction.PASS;
 						}
+						fDispatchPlayerAction = passAction;
 						commandStatus = StepCommandStatus.EXECUTE_STEP;
 					}
 					break;
@@ -338,6 +368,10 @@ public final class StepInitSelecting extends AbstractStep {
 					ClientCommandHandOver handOverCommand = (ClientCommandHandOver) pReceivedCommand.getCommand();
 					if (UtilServerSteps.checkCommandWithActingPlayer(getGameState(), handOverCommand)
 						&& turnActionLimitService.isActionAvailable(game, actingPlayer.getPlayer(), PlayerAction.HAND_OVER)) {
+						if (!passDeclarationService.isHandOverAllowed(game, handOverCommand.getCatcherId())) {
+							reject(pReceivedCommand, "illegal hand-over");
+							break;
+						}
 						Player<?> catcher = game.getPlayerById(handOverCommand.getCatcherId());
 						FieldCoordinate catcherCoordinate = fieldModel.getPlayerCoordinate(catcher);
 						publishParameter(new StepParameter(StepParameterKey.TARGET_COORDINATE, catcherCoordinate));
@@ -351,14 +385,11 @@ public final class StepInitSelecting extends AbstractStep {
 					PlayerAction ttmAction = throwTeamMateCommand.isKicked() ? PlayerAction.KICK_TEAM_MATE : PlayerAction.THROW_TEAM_MATE;
 					if (UtilServerSteps.checkCommandWithActingPlayer(getGameState(), throwTeamMateCommand)
 						&& turnActionLimitService.isActionAvailable(game, actingPlayer.getPlayer(), ttmAction)) {
-						if (throwTeamMateCommand.getTargetCoordinate() != null) {
-							if (game.isHomePlaying()) {
-								publishParameter(
-									new StepParameter(StepParameterKey.TARGET_COORDINATE, throwTeamMateCommand.getTargetCoordinate()));
-							} else {
-								publishParameter(new StepParameter(StepParameterKey.TARGET_COORDINATE,
-									throwTeamMateCommand.getTargetCoordinate().transform()));
-							}
+						// the target is chosen once the team-mate has been picked up
+						if (throwTeamMateCommand.getTargetCoordinate() != null || !actionTargetService.canPickUpTeamMate(game,
+							throwTeamMateCommand.getThrownPlayerId(), throwTeamMateCommand.isKicked())) {
+							reject(pReceivedCommand, "team-mate can not be picked up");
+							break;
 						}
 						publishParameter(
 							new StepParameter(StepParameterKey.THROWN_PLAYER_ID, throwTeamMateCommand.getThrownPlayerId()));
@@ -381,19 +412,36 @@ public final class StepInitSelecting extends AbstractStep {
 					}
 					break;
 				case CLIENT_SET_BLOCK_TARGET_SELECTION:
-					handleSetBlockTarget(getGameState().getGame(), (ClientCommandSetBlockTargetSelection) pReceivedCommand.getCommand());
+					ClientCommandSetBlockTargetSelection setTargetCommand =
+						(ClientCommandSetBlockTargetSelection) pReceivedCommand.getCommand();
+					if (setTargetCommand.getKind() == null
+						|| !blockTargetService.isValidMultipleBlockTarget(game, setTargetCommand.getPlayerId())) {
+						reject(pReceivedCommand, "illegal multiple block target");
+						break;
+					}
+					handleSetBlockTarget(game, setTargetCommand);
 					break;
 				case CLIENT_UNSET_BLOCK_TARGET_SELECTION:
-					handleUnsetBlockTarget(getGameState().getGame(), (ClientCommandUnsetBlockTargetSelection) pReceivedCommand.getCommand());
+					ClientCommandUnsetBlockTargetSelection unsetTargetCommand =
+						(ClientCommandUnsetBlockTargetSelection) pReceivedCommand.getCommand();
+					if (!fieldModel.isMultiBlockTarget(unsetTargetCommand.getPlayerId())) {
+						reject(pReceivedCommand, "player is not a selected target");
+						break;
+					}
+					handleUnsetBlockTarget(game, unsetTargetCommand);
 					break;
 				case CLIENT_SYNCHRONOUS_MULTI_BLOCK:
-					if (UtilServerSteps.checkCommandIsFromCurrentPlayer(getGameState(), pReceivedCommand)) {
-						publishParameter(new StepParameter(StepParameterKey.BLOCK_TARGETS,
-							((ClientCommandSynchronousMultiBlock) pReceivedCommand.getCommand()).getSelectedTargets()));
-						UtilServerSteps.changePlayerAction(this, actingPlayer.getPlayerId(), PlayerAction.MULTIPLE_BLOCK, false);
-						fDispatchPlayerAction = PlayerAction.MULTIPLE_BLOCK;
-						commandStatus = StepCommandStatus.EXECUTE_STEP;
+					List<BlockTarget> blockTargets =
+						((ClientCommandSynchronousMultiBlock) pReceivedCommand.getCommand()).getSelectedTargets();
+					if (!blockTargetService.areValidMultipleBlockTargets(game, blockTargets)) {
+						reject(pReceivedCommand, "illegal multiple block targets");
+						break;
 					}
+					publishParameter(new StepParameter(StepParameterKey.BLOCK_TARGETS,
+						blockTargetService.withActualPlayerStates(game, blockTargets)));
+					UtilServerSteps.changePlayerAction(this, actingPlayer.getPlayerId(), PlayerAction.MULTIPLE_BLOCK, false);
+					fDispatchPlayerAction = PlayerAction.MULTIPLE_BLOCK;
+					commandStatus = StepCommandStatus.EXECUTE_STEP;
 					break;
 				case CLIENT_USE_FUMBLEROOSKIE:
 					Player<?> player = game.getActingPlayer().getPlayer();
@@ -406,8 +454,12 @@ public final class StepInitSelecting extends AbstractStep {
 					}
 					break;
 				case CLIENT_USE_SKILL:
-					commandStatus = StepCommandStatus.SKIP_STEP;
 					ClientCommandUseSkill commandUseSkill = (ClientCommandUseSkill) pReceivedCommand.getCommand();
+					if (!isSkillUseAllowed(game, commandUseSkill)) {
+						reject(pReceivedCommand, "skill is not available");
+						break;
+					}
+					commandStatus = StepCommandStatus.SKIP_STEP;
 					if (commandUseSkill.isSkillUsed()) {
 						if (commandUseSkill.getSkill().hasSkillProperty(NamedProperties.canGainHailMary)) {
 							game.getFieldModel().addSkillEnhancements(actingPlayer.getPlayer(), commandUseSkill.getSkill());
@@ -437,26 +489,21 @@ public final class StepInitSelecting extends AbstractStep {
 							commandStatus = StepCommandStatus.EXECUTE_STEP;
 							forceGotoOnDispatch = true;
 						} else if (commandUseSkill.getSkill().hasSkillProperty(NamedProperties.canAddBlockDie)) {
-							if (targetSelectionState != null && UtilCards.hasUnusedSkill(actingPlayer, commandUseSkill.getSkill())) {
-								FieldCoordinate targetCoordinate = game.getFieldModel().getPlayerCoordinate(game.getPlayerById(targetSelectionState.getSelectedPlayerId()));
-								FieldCoordinate playerCoordinate = game.getFieldModel().getPlayerCoordinate(actingPlayer.getPlayer());
-								DiceDecoration diceDecoration = game.getFieldModel().getDiceDecoration(targetCoordinate);
-								Player<?> defender = game.getPlayerById(targetSelectionState.getSelectedPlayerId());
-								boolean opponentCanMove = UtilCards.hasUnusedSkillWithProperty(defender, NamedProperties.canMoveBeforeBeingBlocked);
-								if (diceDecoration != null && (diceDecoration.getNrOfDice() == 1 || diceDecoration.getNrOfDice() == 2 || (diceDecoration.getNrOfDice() == 3 && opponentCanMove)) && targetCoordinate.isAdjacent(playerCoordinate)) {
-									targetSelectionState.addUsedSkill(commandUseSkill.getSkill());
-									getResult().addReport(new ReportSkillUse(commandUseSkill.getSkill(), true, SkillUse.ADD_BLOCK_DIE));
-									ServerUtilBlock.updateDiceDecorations(getGameState());
-								}
-								publishParameter(new StepParameter(StepParameterKey.BLOCK_DEFENDER_ID, targetSelectionState.getSelectedPlayerId()));
-								publishParameter(new StepParameter(StepParameterKey.USING_STAB, false));
-								publishParameter(new StepParameter(StepParameterKey.USING_CHAINSAW, false));
-								publishParameter(new StepParameter(StepParameterKey.USING_VOMIT, false));
-								publishParameter(new StepParameter(StepParameterKey.USE_ALTERNATE_LABEL, false));
-								fDispatchPlayerAction = PlayerAction.BLITZ;
-
-								commandStatus = StepCommandStatus.EXECUTE_STEP;
+							if (!blockTargetService.canAddBlockDie(game)) {
+								reject(pReceivedCommand, "block die can not be added");
+								commandStatus = StepCommandStatus.UNHANDLED_COMMAND;
+								break;
 							}
+							targetSelectionState.addUsedSkill(commandUseSkill.getSkill());
+							getResult().addReport(new ReportSkillUse(commandUseSkill.getSkill(), true, SkillUse.ADD_BLOCK_DIE));
+							ServerUtilBlock.updateDiceDecorations(getGameState());
+							publishParameter(new StepParameter(StepParameterKey.BLOCK_DEFENDER_ID, targetSelectionState.getSelectedPlayerId()));
+							publishParameter(new StepParameter(StepParameterKey.USING_STAB, false));
+							publishParameter(new StepParameter(StepParameterKey.USING_CHAINSAW, false));
+							publishParameter(new StepParameter(StepParameterKey.USING_VOMIT, false));
+							publishParameter(new StepParameter(StepParameterKey.USE_ALTERNATE_LABEL, false));
+							fDispatchPlayerAction = PlayerAction.BLITZ;
+							commandStatus = StepCommandStatus.EXECUTE_STEP;
 						} else if (commandUseSkill.getSkill().hasSkillProperty(NamedProperties.canGazeAutomatically)) {
 							fDispatchPlayerAction = PlayerAction.BLACK_INK;
 							commandStatus = StepCommandStatus.EXECUTE_STEP;
@@ -495,12 +542,22 @@ public final class StepInitSelecting extends AbstractStep {
 					}
 					break;
 				case CLIENT_USE_TEAM_MATES_WISDOM:
+					GameMechanic gameMechanic = game.getMechanic(Mechanic.Type.GAME);
+					if (actingPlayer.getPlayer() == null || !gameMechanic.isWisdomAvailable(game, actingPlayer.getPlayer())) {
+						reject(pReceivedCommand, "skill is not available");
+						break;
+					}
 					fDispatchPlayerAction = PlayerAction.WISDOM_OF_THE_WHITE_DWARF;
 					commandStatus = StepCommandStatus.EXECUTE_STEP;
 					forceGotoOnDispatch = true;
 					break;
 				case CLIENT_THROW_KEG:
-					publishParameter(StepParameter.from(StepParameterKey.TARGET_PLAYER_ID, ((ClientCommandThrowKeg) pReceivedCommand.getCommand()).getPlayerId()));
+					String kegTargetId = ((ClientCommandThrowKeg) pReceivedCommand.getCommand()).getPlayerId();
+					if (!actionTargetService.canThrowKeg(game, kegTargetId)) {
+						reject(pReceivedCommand, "illegal keg target");
+						break;
+					}
+					publishParameter(StepParameter.from(StepParameterKey.TARGET_PLAYER_ID, kegTargetId));
 					fDispatchPlayerAction = PlayerAction.THROW_KEG;
 					commandStatus = StepCommandStatus.EXECUTE_STEP;
 					break;
@@ -512,6 +569,48 @@ public final class StepInitSelecting extends AbstractStep {
 			executeStep();
 		}
 		return commandStatus;
+	}
+
+	/**
+	 * A player may only be activated if no other player is acting. The acting player may change a declared action, or
+	 * declare one if they have only been activated to roll for Squig Rage.
+	 */
+	private boolean isDeclarationAllowed(Game game, ClientCommandActingPlayer command) {
+		ActingPlayer actingPlayer = game.getActingPlayer();
+		if (actingPlayer.getPlayer() == null || (actingPlayer.getPlayerId().equals(command.getPlayerId())
+			&& squigRageService.isAwaitingActionDeclaration(actingPlayer))) {
+			return playerActionLegalityService.isLegal(game, game.getPlayerById(command.getPlayerId()),
+				command.getPlayerAction());
+		}
+		return playerActionChangeService.isAllowed(game, command);
+	}
+
+	private boolean isSkillUseAllowed(Game game, ClientCommandUseSkill command) {
+		ActingPlayer actingPlayer = game.getActingPlayer();
+		Player<?> player = actingPlayer.getPlayer();
+		Skill skill = command.getSkill();
+		if (player == null || skill == null) {
+			return false;
+		}
+		if (skill.hasSkillProperty(NamedProperties.canAvoidDodging)) {
+			// can only be toggled before moving
+			return (actingPlayer.getCurrentMove() == 0 || actingPlayer.hasOnlyStandingUpMove())
+				&& (command.isSkillUsed() ? offeredSkillService.hasUnused(game, player, skill)
+				: player.hasActiveEnhancement(NamedProperties.canAvoidDodging));
+		}
+		if (skill.hasSkillProperty(NamedProperties.canCarryPartner)) {
+			return command.isSkillUsed() ? partnerPickUpService.canPickUp(getGameState()) : getGameState().getCarriedPlayer() != null;
+		}
+		return !command.isSkillUsed() || offeredSkillService.hasUnused(game, player, skill);
+	}
+
+	// the client of the away coach sees a mirrored pitch
+	private FieldCoordinate toHomePerspective(Game game, FieldCoordinate coordinate) {
+		return coordinate == null || game.isHomePlaying() ? coordinate : coordinate.transform();
+	}
+
+	private void reject(ReceivedCommand receivedCommand, String reason) {
+		new RejectedCommandLogger().log(this, receivedCommand, reason);
 	}
 
 	@Override

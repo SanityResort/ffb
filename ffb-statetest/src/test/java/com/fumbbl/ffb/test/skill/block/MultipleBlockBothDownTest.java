@@ -90,7 +90,7 @@ public class MultipleBlockBothDownTest {
 
 	private void bothDownOnBothTargets(GameState state) {
 		StepEngine.start(state);
-		StepEngine.respond(state, Commands.selectPlayer("home1", PlayerAction.BLOCK));
+		StepEngine.respond(state, Commands.selectPlayer("home1", PlayerAction.MULTIPLE_BLOCK));
 		StepEngine.respond(state, new ClientCommandSynchronousMultiBlock(Arrays.asList(
 			new BlockTarget("away1", BlockKind.BLOCK, playerState(state, "away1")),
 			new BlockTarget("away2", BlockKind.BLOCK, playerState(state, "away2")))));

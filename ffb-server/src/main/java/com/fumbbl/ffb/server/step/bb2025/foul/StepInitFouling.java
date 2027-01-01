@@ -16,6 +16,7 @@ import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.net.ReceivedCommand;
 import com.fumbbl.ffb.server.step.AbstractStep;
+import com.fumbbl.ffb.server.step.EndTurnCommandValidator;
 import com.fumbbl.ffb.server.step.StepAction;
 import com.fumbbl.ffb.server.step.StepCommandStatus;
 import com.fumbbl.ffb.server.step.StepException;
@@ -24,6 +25,9 @@ import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.StepParameterSet;
 import com.fumbbl.ffb.server.step.UtilServerSteps;
+import com.fumbbl.ffb.server.util.RejectedCommandLogger;
+import com.fumbbl.ffb.server.util.bb2025.ActionTargetService;
+import com.fumbbl.ffb.server.util.bb2025.PlayerActionChangeService;
 import com.fumbbl.ffb.util.StringTool;
 import com.fumbbl.ffb.util.bb2025.TurnActionLimitService;
 
@@ -47,6 +51,8 @@ public class StepInitFouling extends AbstractStep {
 	private boolean fEndPlayerAction;
 	private boolean usingChainsaw;
 	private final TurnActionLimitService turnActionLimitService = new TurnActionLimitService();
+	private final PlayerActionChangeService playerActionChangeService = new PlayerActionChangeService();
+	private final ActionTargetService actionTargetService = new ActionTargetService();
 
 	public StepInitFouling(GameState pGameState) {
 		super(pGameState);
@@ -95,6 +101,11 @@ public class StepInitFouling extends AbstractStep {
 				case CLIENT_FOUL:
 					ClientCommandFoul foulCommand = (ClientCommandFoul) pReceivedCommand.getCommand();
 					if (UtilServerSteps.checkCommandWithActingPlayer(getGameState(), foulCommand)) {
+						if (!actionTargetService.canFoul(getGameState().getGame(), foulCommand.getDefenderId(),
+							foulCommand.isUsingChainsaw())) {
+							reject(pReceivedCommand, "illegal foul target");
+							break;
+						}
 						fFoulDefenderId = foulCommand.getDefenderId();
 						usingChainsaw = foulCommand.isUsingChainsaw();
 						commandStatus = StepCommandStatus.EXECUTE_STEP;
@@ -104,9 +115,10 @@ public class StepInitFouling extends AbstractStep {
 					ClientCommandActingPlayer actingPlayerCommand = (ClientCommandActingPlayer) pReceivedCommand.getCommand();
 					if (StringTool.isProvided(actingPlayerCommand.getPlayerId())) {
 						Game game = getGameState().getGame();
-						if (!turnActionLimitService.isActionAvailable(game, game.getPlayerById(actingPlayerCommand.getPlayerId()),
+						if (!playerActionChangeService.isAllowed(game, actingPlayerCommand)
+							|| !turnActionLimitService.isActionAvailable(game, game.getPlayerById(actingPlayerCommand.getPlayerId()),
 							actingPlayerCommand.getPlayerAction())) {
-							commandStatus = StepCommandStatus.SKIP_STEP;
+							reject(pReceivedCommand, "action can not be changed to " + actingPlayerCommand.getPlayerAction());
 							break;
 						}
 						UtilServerSteps.changePlayerAction(this, actingPlayerCommand.getPlayerId(),
@@ -117,7 +129,7 @@ public class StepInitFouling extends AbstractStep {
 					commandStatus = StepCommandStatus.EXECUTE_STEP;
 					break;
 				case CLIENT_END_TURN:
-					if (UtilServerSteps.checkCommandIsFromCurrentPlayer(getGameState(), pReceivedCommand)) {
+					if (new EndTurnCommandValidator().isValid(getGameState(), pReceivedCommand)) {
 						fEndTurn = true;
 						commandStatus = StepCommandStatus.EXECUTE_STEP;
 					}
@@ -130,6 +142,10 @@ public class StepInitFouling extends AbstractStep {
 			executeStep();
 		}
 		return commandStatus;
+	}
+
+	private void reject(ReceivedCommand receivedCommand, String reason) {
+		new RejectedCommandLogger().log(this, receivedCommand, reason);
 	}
 
 	private void executeStep() {

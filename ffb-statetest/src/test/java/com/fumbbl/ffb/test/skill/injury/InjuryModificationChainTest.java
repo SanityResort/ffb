@@ -1322,7 +1322,7 @@ public class InjuryModificationChainTest {
 
 	private void throwOntoOpponent(GameState state, int injury1, int injury2) {
 		StepEngine.start(state);
-		StepEngine.respond(state, Commands.selectPlayer("home1", PlayerAction.THROW_TEAM_MATE));
+		StepEngine.respond(state, Commands.selectPlayer("home1", PlayerAction.THROW_TEAM_MATE_MOVE));
 		StepEngine.respond(state, Commands.pickUpTeamMate("home1", "home2"));
 		TestRolls.on(state).general(6).direction("east", "east", "east").armor(5, 5).injury(injury1, injury2)
 			.direction("east").general(6);
@@ -1331,7 +1331,7 @@ public class InjuryModificationChainTest {
 
 	private void foul(GameState state) {
 		StepEngine.start(state);
-		StepEngine.respond(state, Commands.selectPlayer("home1", PlayerAction.FOUL));
+		StepEngine.respond(state, Commands.selectPlayer("home1", PlayerAction.FOUL_MOVE));
 		StepEngine.respond(state, new ClientCommandFoul("home1", "away1", false));
 	}
 

@@ -3,6 +3,7 @@ package com.fumbbl.ffb.server.step.bb2025.ttm;
 import com.eclipsesource.json.JsonObject;
 import com.eclipsesource.json.JsonValue;
 import com.fumbbl.ffb.FieldCoordinate;
+import com.fumbbl.ffb.FieldCoordinateBounds;
 import com.fumbbl.ffb.PlayerAction;
 import com.fumbbl.ffb.PlayerState;
 import com.fumbbl.ffb.RulesCollection;
@@ -10,12 +11,14 @@ import com.fumbbl.ffb.factory.IFactorySource;
 import com.fumbbl.ffb.json.UtilJson;
 import com.fumbbl.ffb.model.ActingPlayer;
 import com.fumbbl.ffb.model.Game;
+import com.fumbbl.ffb.model.Player;
 import com.fumbbl.ffb.net.commands.ClientCommandActingPlayer;
 import com.fumbbl.ffb.net.commands.ClientCommandThrowTeamMate;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.net.ReceivedCommand;
 import com.fumbbl.ffb.server.step.AbstractStep;
+import com.fumbbl.ffb.server.step.EndTurnCommandValidator;
 import com.fumbbl.ffb.server.step.StepAction;
 import com.fumbbl.ffb.server.step.StepCommandStatus;
 import com.fumbbl.ffb.server.step.StepException;
@@ -24,6 +27,9 @@ import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.StepParameterSet;
 import com.fumbbl.ffb.server.step.UtilServerSteps;
+import com.fumbbl.ffb.server.util.RejectedCommandLogger;
+import com.fumbbl.ffb.server.util.bb2025.ActionTargetService;
+import com.fumbbl.ffb.server.util.bb2025.PlayerActionChangeService;
 import com.fumbbl.ffb.util.StringTool;
 import com.fumbbl.ffb.util.UtilRangeRuler;
 import com.fumbbl.ffb.util.bb2025.TurnActionLimitService;
@@ -47,8 +53,11 @@ public final class StepInitThrowTeamMate extends AbstractStep {
 
 	private String gotoLabelOnEnd, thrownPlayerId;
 	private FieldCoordinate targetCoordinate;
+	private PlayerState oldThrownPlayerState;
 	private boolean endTurn, endPlayerAction, kicked;
 	private final TurnActionLimitService turnActionLimitService = new TurnActionLimitService();
+	private final PlayerActionChangeService playerActionChangeService = new PlayerActionChangeService();
+	private final ActionTargetService actionTargetService = new ActionTargetService();
 
 	public StepInitThrowTeamMate(GameState pGameState) {
 		super(pGameState);
@@ -104,19 +113,26 @@ public final class StepInitThrowTeamMate extends AbstractStep {
 					ClientCommandThrowTeamMate throwTeamMateCommand = (ClientCommandThrowTeamMate) pReceivedCommand.getCommand();
 					if (UtilServerSteps.checkCommandWithActingPlayer(getGameState(), throwTeamMateCommand)) {
 						if ((throwTeamMateCommand.getTargetCoordinate() != null) && StringTool.isProvided(thrownPlayerId)) {
-							targetCoordinate = game.isHomePlaying() ? throwTeamMateCommand.getTargetCoordinate()
+							FieldCoordinate requestedCoordinate = game.isHomePlaying() ? throwTeamMateCommand.getTargetCoordinate()
 								: throwTeamMateCommand.getTargetCoordinate().transform();
+							if (!FieldCoordinateBounds.FIELD.isInBounds(requestedCoordinate)) {
+								reject(pReceivedCommand, "target is not on the pitch");
+								break;
+							}
+							targetCoordinate = requestedCoordinate;
 							commandStatus = StepCommandStatus.EXECUTE_STEP;
 						} else if (StringTool.isProvided(throwTeamMateCommand.getThrownPlayerId())) {
-							PlayerState thrownPlayerState =
-								game.getFieldModel().getPlayerState(game.getPlayerById(throwTeamMateCommand.getThrownPlayerId()));
-
-							if (thrownPlayerState.getBase() == PlayerState.PICKED_UP) {
+							String teamMateId = throwTeamMateCommand.getThrownPlayerId();
+							if (teamMateId.equals(thrownPlayerId) && isPickedUp(game.getPlayerById(teamMateId))) {
 								commandStatus = StepCommandStatus.SKIP_STEP;
-							} else {
-								thrownPlayerId = throwTeamMateCommand.getThrownPlayerId();
+							} else if (actionTargetService.canPickUpTeamMate(game, teamMateId, throwTeamMateCommand.isKicked())) {
+								putDownThrownPlayer();
+								thrownPlayerId = teamMateId;
+								kicked = throwTeamMateCommand.isKicked();
 								targetCoordinate = null;
 								commandStatus = StepCommandStatus.EXECUTE_STEP;
+							} else {
+								reject(pReceivedCommand, "team-mate can not be picked up");
 							}
 						}
 					}
@@ -124,9 +140,10 @@ public final class StepInitThrowTeamMate extends AbstractStep {
 				case CLIENT_ACTING_PLAYER:
 					ClientCommandActingPlayer actingPlayerCommand = (ClientCommandActingPlayer) pReceivedCommand.getCommand();
 					if (StringTool.isProvided(actingPlayerCommand.getPlayerId())) {
-						if (!turnActionLimitService.isActionAvailable(game, game.getPlayerById(actingPlayerCommand.getPlayerId()),
+						if (!playerActionChangeService.isAllowed(game, actingPlayerCommand)
+							|| !turnActionLimitService.isActionAvailable(game, game.getPlayerById(actingPlayerCommand.getPlayerId()),
 							actingPlayerCommand.getPlayerAction())) {
-							commandStatus = StepCommandStatus.SKIP_STEP;
+							reject(pReceivedCommand, "action can not be changed to " + actingPlayerCommand.getPlayerAction());
 							break;
 						}
 						UtilServerSteps.changePlayerAction(this, actingPlayerCommand.getPlayerId(),
@@ -137,7 +154,7 @@ public final class StepInitThrowTeamMate extends AbstractStep {
 					commandStatus = StepCommandStatus.EXECUTE_STEP;
 					break;
 				case CLIENT_END_TURN:
-					if (UtilServerSteps.checkCommandIsFromCurrentPlayer(getGameState(), pReceivedCommand)) {
+					if (new EndTurnCommandValidator().isValid(getGameState(), pReceivedCommand)) {
 						endTurn = true;
 						commandStatus = StepCommandStatus.EXECUTE_STEP;
 					}
@@ -150,6 +167,27 @@ public final class StepInitThrowTeamMate extends AbstractStep {
 			executeStep();
 		}
 		return commandStatus;
+	}
+
+	private boolean isPickedUp(Player<?> player) {
+		PlayerState playerState = getGameState().getGame().getFieldModel().getPlayerState(player);
+		return playerState != null && playerState.getBase() == PlayerState.PICKED_UP;
+	}
+
+	private void putDownThrownPlayer() {
+		Game game = getGameState().getGame();
+		Player<?> thrownPlayer = game.getPlayerById(thrownPlayerId);
+		if (!isPickedUp(thrownPlayer)) {
+			return;
+		}
+		// games saved before the old state was stored do not provide it
+		PlayerState restoredState = oldThrownPlayerState != null ? oldThrownPlayerState
+			: game.getFieldModel().getPlayerState(thrownPlayer).changeBase(PlayerState.STANDING);
+		game.getFieldModel().setPlayerState(thrownPlayer, restoredState);
+	}
+
+	private void reject(ReceivedCommand receivedCommand, String reason) {
+		new RejectedCommandLogger().log(this, receivedCommand, reason);
 	}
 
 	private void executeStep() {
@@ -174,6 +212,7 @@ public final class StepInitThrowTeamMate extends AbstractStep {
 				} else {
 					game.setDefenderId(thrownPlayerId);
 					PlayerState oldPlayerState = game.getFieldModel().getPlayerState(game.getDefender());
+					oldThrownPlayerState = oldPlayerState;
 					PlayerState thrownPlayerState = oldPlayerState.changeBase(PlayerState.PICKED_UP);
 					publishParameter(new StepParameter(StepParameterKey.THROWN_PLAYER_ID, thrownPlayerId));
 					publishParameter(new StepParameter(StepParameterKey.THROWN_PLAYER_STATE, thrownPlayerState));
@@ -201,6 +240,7 @@ public final class StepInitThrowTeamMate extends AbstractStep {
 		IServerJsonOption.TARGET_COORDINATE.addTo(jsonObject, targetCoordinate);
 		IServerJsonOption.GOTO_LABEL_ON_END.addTo(jsonObject, gotoLabelOnEnd);
 		IServerJsonOption.IS_KICKED_PLAYER.addTo(jsonObject, kicked);
+		IServerJsonOption.PLAYER_STATE_OLD.addTo(jsonObject, oldThrownPlayerState);
 		return jsonObject;
 	}
 
@@ -214,6 +254,7 @@ public final class StepInitThrowTeamMate extends AbstractStep {
 		targetCoordinate = IServerJsonOption.TARGET_COORDINATE.getFrom(source, jsonObject);
 		gotoLabelOnEnd = IServerJsonOption.GOTO_LABEL_ON_END.getFrom(source, jsonObject);
 		kicked = IServerJsonOption.IS_KICKED_PLAYER.getFrom(source, jsonObject);
+		oldThrownPlayerState = IServerJsonOption.PLAYER_STATE_OLD.getFrom(source, jsonObject);
 		return this;
 	}
 

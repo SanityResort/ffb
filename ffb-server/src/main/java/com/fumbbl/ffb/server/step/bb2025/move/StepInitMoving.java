@@ -2,7 +2,6 @@ package com.fumbbl.ffb.server.step.bb2025.move;
 
 import com.eclipsesource.json.JsonObject;
 import com.eclipsesource.json.JsonValue;
-import com.fumbbl.ffb.DiceDecoration;
 import com.fumbbl.ffb.FactoryType;
 import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.FieldCoordinateBounds;
@@ -16,7 +15,6 @@ import com.fumbbl.ffb.json.UtilJson;
 import com.fumbbl.ffb.model.ActingPlayer;
 import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.Player;
-import com.fumbbl.ffb.model.TargetSelectionState;
 import com.fumbbl.ffb.model.property.NamedProperties;
 import com.fumbbl.ffb.model.skill.Skill;
 import com.fumbbl.ffb.net.commands.ClientCommandActingPlayer;
@@ -36,6 +34,7 @@ import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.net.ReceivedCommand;
 import com.fumbbl.ffb.server.step.AbstractStep;
 import com.fumbbl.ffb.server.step.BlockCommandValidator;
+import com.fumbbl.ffb.server.step.EndTurnCommandValidator;
 import com.fumbbl.ffb.server.step.StepAction;
 import com.fumbbl.ffb.server.step.StepCommandStatus;
 import com.fumbbl.ffb.server.step.StepException;
@@ -48,11 +47,17 @@ import com.fumbbl.ffb.server.step.bb2025.BlitzTargetValidator;
 import com.fumbbl.ffb.server.step.generator.IllCarryYou;
 import com.fumbbl.ffb.server.step.generator.Move;
 import com.fumbbl.ffb.server.step.generator.SequenceGenerator;
+import com.fumbbl.ffb.server.util.OfferedSkillService;
+import com.fumbbl.ffb.server.util.RejectedCommandLogger;
 import com.fumbbl.ffb.server.util.ServerUtilBlock;
 import com.fumbbl.ffb.server.util.UtilServerPlayerMove;
+import com.fumbbl.ffb.server.util.bb2025.ActionTargetService;
+import com.fumbbl.ffb.server.util.bb2025.BlockTargetService;
+import com.fumbbl.ffb.server.util.bb2025.PartnerPickUpService;
+import com.fumbbl.ffb.server.util.bb2025.PassDeclarationService;
+import com.fumbbl.ffb.server.util.bb2025.PlayerActionChangeService;
 import com.fumbbl.ffb.util.ArrayTool;
 import com.fumbbl.ffb.util.StringTool;
-import com.fumbbl.ffb.util.UtilCards;
 import com.fumbbl.ffb.util.UtilPlayer;
 import com.fumbbl.ffb.util.bb2025.TurnActionLimitService;
 
@@ -85,6 +90,12 @@ public class StepInitMoving extends AbstractStep {
 	private String fGazeVictimId, ballAndChainRrSetting;
 	private boolean fEndTurn, fEndPlayerAction;
 	private final TurnActionLimitService turnActionLimitService = new TurnActionLimitService();
+	private final PlayerActionChangeService playerActionChangeService = new PlayerActionChangeService();
+	private final OfferedSkillService offeredSkillService = new OfferedSkillService();
+	private final PartnerPickUpService partnerPickUpService = new PartnerPickUpService();
+	private final PassDeclarationService passDeclarationService = new PassDeclarationService();
+	private final BlockTargetService blockTargetService = new BlockTargetService();
+	private final ActionTargetService actionTargetService = new ActionTargetService();
 
 	public StepInitMoving(GameState pGameState) {
 		super(pGameState);
@@ -190,6 +201,11 @@ public class StepInitMoving extends AbstractStep {
 						if ((actingPlayer.getPlayerAction() == PlayerAction.BLITZ_MOVE ||
 							actingPlayer.getPlayerAction() == PlayerAction.KICK_EM_BLITZ) && !actingPlayer.hasBlocked()
 							|| actingPlayer.getPlayerAction() == PlayerAction.PUTRID_REGURGITATION_BLITZ) {
+							if (!blockTargetService.isValidTarget(game, blockCommand.getDefenderId())
+								|| !blockTargetService.canUseAttack(game, blockCommand)) {
+								reject(pReceivedCommand, "illegal block target or kind of attack");
+								break;
+							}
 							if (actingPlayer.getPlayerAction() == PlayerAction.KICK_EM_BLITZ) {
 								commandStatus = dispatchPlayerAction(PlayerAction.KICK_EM_BLITZ);
 							} else {
@@ -204,6 +220,10 @@ public class StepInitMoving extends AbstractStep {
 					ClientCommandFoul foulCommand = (ClientCommandFoul) pReceivedCommand.getCommand();
 					if (UtilServerSteps.checkCommandWithActingPlayer(getGameState(), foulCommand)
 						&& (actingPlayer.getPlayerAction() == PlayerAction.FOUL_MOVE) && !actingPlayer.hasFouled()) {
+						if (!actionTargetService.canFoul(game, foulCommand.getDefenderId(), foulCommand.isUsingChainsaw())) {
+							reject(pReceivedCommand, "illegal foul target");
+							break;
+						}
 						commandStatus = dispatchPlayerAction(PlayerAction.FOUL);
 					}
 					break;
@@ -212,18 +232,27 @@ public class StepInitMoving extends AbstractStep {
 					if (UtilServerSteps.checkCommandWithActingPlayer(getGameState(), handOverCommand)
 						&& ((actingPlayer.getPlayerAction() == PlayerAction.HAND_OVER_MOVE)
 						|| (actingPlayer.getPlayerAction() == PlayerAction.HAND_OVER))) {
+						if (!passDeclarationService.isHandOverAllowed(game, handOverCommand.getCatcherId())) {
+							reject(pReceivedCommand, "illegal hand-over");
+							break;
+						}
 						commandStatus = dispatchPlayerAction(PlayerAction.HAND_OVER);
 					}
 					break;
 				case CLIENT_PASS:
 					ClientCommandPass passCommand = (ClientCommandPass) pReceivedCommand.getCommand();
 					if (UtilServerSteps.checkCommandWithActingPlayer(getGameState(), passCommand)) {
-						if (((actingPlayer.getPlayerAction() == PlayerAction.PASS_MOVE)
-							|| (actingPlayer.getPlayerAction() == PlayerAction.PASS))) {
-							commandStatus = dispatchPlayerAction(PlayerAction.PASS);
-						}
-						if (actingPlayer.getPlayerAction() == PlayerAction.HAIL_MARY_PASS) {
-							commandStatus = dispatchPlayerAction(PlayerAction.HAIL_MARY_PASS);
+						PlayerAction passAction = passDeclarationService.passAction(actingPlayer);
+						if (passAction == PlayerAction.PASS || passAction == PlayerAction.HAIL_MARY_PASS) {
+							FieldCoordinate passCoordinate = passCommand.getTargetCoordinate();
+							if (passCoordinate != null && !game.isHomePlaying()) {
+								passCoordinate = passCoordinate.transform();
+							}
+							if (!passDeclarationService.isPassAllowed(game, passCoordinate)) {
+								reject(pReceivedCommand, "illegal pass");
+								break;
+							}
+							commandStatus = dispatchPlayerAction(passAction);
 						}
 					}
 					break;
@@ -235,7 +264,11 @@ public class StepInitMoving extends AbstractStep {
 						&& (actingPlayer.getPlayerAction() == PlayerAction.THROW_TEAM_MATE_MOVE ||
 						actingPlayer.getPlayerAction() == PlayerAction.KICK_TEAM_MATE_MOVE)
 						&& turnActionLimitService.isActionAvailable(game, actingPlayer.getPlayer(), ttmAction)) {
-
+						if (!actionTargetService.canPickUpTeamMate(game, throwTeamMateCommand.getThrownPlayerId(),
+							throwTeamMateCommand.isKicked())) {
+							reject(pReceivedCommand, "team-mate can not be picked up");
+							break;
+						}
 						publishParameter(
 							new StepParameter(StepParameterKey.THROWN_PLAYER_ID, throwTeamMateCommand.getThrownPlayerId()));
 						commandStatus = dispatchPlayerAction(ttmAction);
@@ -244,6 +277,10 @@ public class StepInitMoving extends AbstractStep {
 				case CLIENT_GAZE:
 					ClientCommandGaze gazeCommand = (ClientCommandGaze) pReceivedCommand.getCommand();
 					if (UtilServerSteps.checkCommandWithActingPlayer(getGameState(), gazeCommand)) {
+						if (!actionTargetService.canGaze(game, gazeCommand.getVictimId())) {
+							reject(pReceivedCommand, "illegal gaze target");
+							break;
+						}
 						fGazeVictimId = gazeCommand.getVictimId();
 						commandStatus = StepCommandStatus.EXECUTE_STEP;
 					}
@@ -251,9 +288,10 @@ public class StepInitMoving extends AbstractStep {
 				case CLIENT_ACTING_PLAYER:
 					ClientCommandActingPlayer actingPlayerCommand = (ClientCommandActingPlayer) pReceivedCommand.getCommand();
 					if (StringTool.isProvided(actingPlayerCommand.getPlayerId())) {
-						if (!turnActionLimitService.isActionAvailable(game, game.getPlayerById(actingPlayerCommand.getPlayerId()),
+						if (!playerActionChangeService.isAllowed(game, actingPlayerCommand)
+							|| !turnActionLimitService.isActionAvailable(game, game.getPlayerById(actingPlayerCommand.getPlayerId()),
 							actingPlayerCommand.getPlayerAction())) {
-							commandStatus = StepCommandStatus.SKIP_STEP;
+							reject(pReceivedCommand, "action can not be changed to " + actingPlayerCommand.getPlayerAction());
 							break;
 						}
 
@@ -279,7 +317,7 @@ public class StepInitMoving extends AbstractStep {
 					}
 					break;
 				case CLIENT_END_TURN:
-					if (UtilServerSteps.checkCommandIsFromCurrentPlayer(getGameState(), pReceivedCommand)) {
+					if (new EndTurnCommandValidator().isValid(getGameState(), pReceivedCommand)) {
 						fEndTurn = true;
 						commandStatus = StepCommandStatus.EXECUTE_STEP;
 					}
@@ -297,32 +335,20 @@ public class StepInitMoving extends AbstractStep {
 				case CLIENT_USE_SKILL:
 					ClientCommandUseSkill clientCommandUseSkill = (ClientCommandUseSkill) pReceivedCommand.getCommand();
 					Skill skill = clientCommandUseSkill.getSkill();
-					TargetSelectionState targetSelectionState = game.getFieldModel().getTargetSelectionState();
+					if (!isSkillUseAllowed(clientCommandUseSkill)) {
+						reject(pReceivedCommand, "skill is not available");
+						break;
+					}
 					commandStatus = StepCommandStatus.SKIP_STEP;
-					if (targetSelectionState != null && skill.hasSkillProperty(NamedProperties.canAddBlockDie) &&
-						UtilCards.hasUnusedSkill(actingPlayer, skill)) {
-						FieldCoordinate targetCoordinate =
-							game.getFieldModel().getPlayerCoordinate(game.getPlayerById(targetSelectionState.getSelectedPlayerId()));
-						FieldCoordinate playerCoordinate = game.getFieldModel().getPlayerCoordinate(actingPlayer.getPlayer());
-						DiceDecoration diceDecoration = game.getFieldModel().getDiceDecoration(targetCoordinate);
-						Player<?> defender = game.getPlayerById(targetSelectionState.getSelectedPlayerId());
-						boolean opponentCanMove =
-							UtilCards.hasUnusedSkillWithProperty(defender, NamedProperties.canMoveBeforeBeingBlocked);
-						if (diceDecoration != null && (diceDecoration.getNrOfDice() == 1 || diceDecoration.getNrOfDice() == 2 ||
-							(diceDecoration.getNrOfDice() == 3 && opponentCanMove)) &&
-							targetCoordinate.isAdjacent(playerCoordinate)) {
-							targetSelectionState.addUsedSkill(skill);
-							getResult().addReport(new ReportSkillUse(skill, true, SkillUse.ADD_BLOCK_DIE));
-							ServerUtilBlock.updateDiceDecorations(getGameState());
-						}
-						if (actingPlayer.getPlayerAction() == PlayerAction.BLITZ_MOVE && !actingPlayer.hasBlocked()) {
+					if (skill.hasSkillProperty(NamedProperties.canAddBlockDie)) {
+						game.getFieldModel().getTargetSelectionState().addUsedSkill(skill);
+						getResult().addReport(new ReportSkillUse(skill, true, SkillUse.ADD_BLOCK_DIE));
+						ServerUtilBlock.updateDiceDecorations(getGameState());
 
-							commandStatus = dispatchPlayerAction(PlayerAction.BLITZ);
+						commandStatus = dispatchPlayerAction(PlayerAction.BLITZ);
 
-							publishParameter(new StepParameter(StepParameterKey.USING_CHAINSAW, false));
-							publishParameter(new StepParameter(StepParameterKey.USING_VOMIT, false));
-						}
-
+						publishParameter(new StepParameter(StepParameterKey.USING_CHAINSAW, false));
+						publishParameter(new StepParameter(StepParameterKey.USING_VOMIT, false));
 					} else if (skill.hasSkillProperty(NamedProperties.canIgnoreJumpModifiers)) {
 						actingPlayer.setJumpsWithoutModifiers(true);
 						UtilServerPlayerMove.updateMoveSquares(getGameState(), true);
@@ -344,6 +370,27 @@ public class StepInitMoving extends AbstractStep {
 			executeStep();
 		}
 		return commandStatus;
+	}
+
+	private boolean isSkillUseAllowed(ClientCommandUseSkill command) {
+		Game game = getGameState().getGame();
+		ActingPlayer actingPlayer = game.getActingPlayer();
+		Skill skill = command.getSkill();
+		if (skill == null || !command.isSkillUsed()) {
+			return false;
+		}
+		if (skill.hasSkillProperty(NamedProperties.canCarryPartner)) {
+			return partnerPickUpService.canPickUp(getGameState());
+		}
+		if (!offeredSkillService.hasUnused(game, actingPlayer.getPlayer(), skill)) {
+			return false;
+		}
+		return !skill.hasSkillProperty(NamedProperties.canAddBlockDie)
+			|| (actingPlayer.getPlayerAction() == PlayerAction.BLITZ_MOVE && blockTargetService.canAddBlockDie(game));
+	}
+
+	private void reject(ReceivedCommand receivedCommand, String reason) {
+		new RejectedCommandLogger().log(this, receivedCommand, reason);
 	}
 
 	private void executeStep() {

@@ -8,11 +8,13 @@ import com.fumbbl.ffb.model.FieldModel;
 import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.Player;
 import com.fumbbl.ffb.model.TargetSelectionState;
+import com.fumbbl.ffb.model.Team;
 import com.fumbbl.ffb.net.commands.ClientCommandBlock;
 import com.fumbbl.ffb.server.DebugLog;
 import com.fumbbl.ffb.server.FantasyFootballServer;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.net.ReceivedCommand;
+import com.fumbbl.ffb.server.net.SessionManager;
 import com.fumbbl.ffb.server.step.AbstractStep;
 import com.fumbbl.ffb.server.step.StepAction;
 import com.fumbbl.ffb.server.step.StepParameter;
@@ -23,6 +25,7 @@ import com.fumbbl.ffb.server.step.UtilServerSteps;
 import com.fumbbl.ffb.server.step.bb2025.block.StepInitBlocking;
 import com.fumbbl.ffb.server.step.bb2025.move.StepInitMoving;
 import com.fumbbl.ffb.server.step.bb2025.shared.StepInitSelecting;
+import com.fumbbl.ffb.util.UtilPlayer;
 import org.eclipse.jetty.websocket.api.Session;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,6 +34,7 @@ import org.mockito.MockedStatic;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -51,6 +55,9 @@ class BlitzTargetValidationTest {
 	private FieldModel fieldModel;
 	private ActingPlayer actingPlayer;
 	private MockedStatic<UtilServerSteps> utilServerSteps;
+	private MockedStatic<UtilPlayer> utilPlayer;
+	private Team attackingTeam;
+	private Team defendingTeam;
 
 	@BeforeEach
 	void setUp() {
@@ -62,11 +69,15 @@ class BlitzTargetValidationTest {
 		when(gameState.getServer()).thenReturn(server);
 		when(gameState.getStepStack()).thenReturn(mock(StepStack.class));
 		when(server.getDebugLog()).thenReturn(mock(DebugLog.class));
+		when(server.getSessionManager()).thenReturn(mock(SessionManager.class));
+		attackingTeam = mock(Team.class);
+		defendingTeam = mock(Team.class);
+		when(game.getOtherTeam(attackingTeam)).thenReturn(defendingTeam);
 		when(game.getFieldModel()).thenReturn(fieldModel);
 		when(game.getTurnMode()).thenReturn(TurnMode.REGULAR);
-		addPlayer(ATTACKER);
-		addPlayer(TARGET);
-		addPlayer(OTHER);
+		addPlayer(ATTACKER, attackingTeam);
+		Player<?> target = addPlayer(TARGET, defendingTeam);
+		Player<?> other = addPlayer(OTHER, defendingTeam);
 
 		actingPlayer = new ActingPlayer(game);
 		actingPlayer.setPlayerId(ATTACKER);
@@ -74,6 +85,9 @@ class BlitzTargetValidationTest {
 		when(game.getActingPlayer()).thenReturn(actingPlayer);
 		when(fieldModel.getTargetSelectionState()).thenReturn(new TargetSelectionState(TARGET).select());
 
+		utilPlayer = mockStatic(UtilPlayer.class);
+		utilPlayer.when(() -> UtilPlayer.findAdjacentBlockablePlayers(any(), eq(defendingTeam), any()))
+			.thenReturn(new Player<?>[]{target, other});
 		utilServerSteps = mockStatic(UtilServerSteps.class);
 		utilServerSteps.when(() -> UtilServerSteps.checkCommandIsFromCurrentPlayer(any(), any())).thenReturn(true);
 		utilServerSteps.when(() -> UtilServerSteps.checkCommandWithActingPlayer(any(), any())).thenReturn(true);
@@ -82,6 +96,7 @@ class BlitzTargetValidationTest {
 	@AfterEach
 	void tearDown() {
 		utilServerSteps.close();
+		utilPlayer.close();
 	}
 
 	@Test
@@ -116,6 +131,7 @@ class BlitzTargetValidationTest {
 	@Test
 	void blockKindSelectionIsAcceptedForPlayerHitByBallAndChain() {
 		StepInitBlocking step = new StepInitBlocking(gameState);
+		when(game.getTurnMode()).thenReturn(TurnMode.SELECT_BLOCK_KIND);
 
 		assertEquals(StepAction.NEXT_STEP, block(step, OTHER,
 			new StepParameter(StepParameterKey.BLOCK_DEFENDER_ID, OTHER)));
@@ -142,10 +158,12 @@ class BlitzTargetValidationTest {
 		return step.getResult().getNextAction();
 	}
 
-	private void addPlayer(String id) {
+	private Player<?> addPlayer(String id, Team team) {
 		Player<?> player = mock(Player.class);
 		when(player.getId()).thenReturn(id);
+		when(player.getTeam()).thenReturn(team);
 		when(game.getPlayerById(id)).thenAnswer(invocation -> player);
 		when(fieldModel.getPlayerState(player)).thenReturn(new PlayerState(PlayerState.STANDING).changeActive(true));
+		return player;
 	}
 }

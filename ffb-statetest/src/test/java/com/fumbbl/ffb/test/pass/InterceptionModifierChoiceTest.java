@@ -68,7 +68,7 @@ class InterceptionModifierChoiceTest {
 	 */
 	private void passAndIntercept(GameState state, int... interceptionRolls) {
 		StepEngine.start(state);
-		StepEngine.respond(state, Commands.selectPlayer("thrower", PlayerAction.PASS));
+		StepEngine.respond(state, Commands.selectPlayer("thrower", PlayerAction.PASS_MOVE));
 		// accurate pass
 		TestRolls.on(state).general(6);
 		StepEngine.respond(state, Commands.pass("thrower", new FieldCoordinate(16, 7)));
@@ -132,7 +132,7 @@ class InterceptionModifierChoiceTest {
 		GameState state = buildState("Consummate Professional");
 		StepEngine.start(state);
 		state.getGame().getPlayerById("interceptor").markUsed(professional(state), state.getGame());
-		StepEngine.respond(state, Commands.selectPlayer("thrower", PlayerAction.PASS));
+		StepEngine.respond(state, Commands.selectPlayer("thrower", PlayerAction.PASS_MOVE));
 		TestRolls.on(state).general(6);
 		StepEngine.respond(state, Commands.pass("thrower", new FieldCoordinate(16, 7)));
 		TestRolls.on(state).general(5);
@@ -198,7 +198,7 @@ class InterceptionModifierChoiceTest {
 	void interceptorChoicesTheDialogDidNotOfferAreIgnored() {
 		GameState state = buildState("Consummate Professional");
 		StepEngine.start(state);
-		StepEngine.respond(state, Commands.selectPlayer("thrower", PlayerAction.PASS));
+		StepEngine.respond(state, Commands.selectPlayer("thrower", PlayerAction.PASS_MOVE));
 		TestRolls.on(state).general(6);
 		StepEngine.respond(state, Commands.pass("thrower", new FieldCoordinate(16, 7)));
 		assertTrue(state.getGame().getDialogParameter() instanceof DialogInterceptionParameter);

@@ -13,6 +13,7 @@ import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.Player;
 import com.fumbbl.ffb.model.TargetSelectionState;
 import com.fumbbl.ffb.model.property.NamedProperties;
+import com.fumbbl.ffb.model.skill.Skill;
 import com.fumbbl.ffb.net.commands.ClientCommandActingPlayer;
 import com.fumbbl.ffb.net.commands.ClientCommandBlock;
 import com.fumbbl.ffb.net.commands.ClientCommandUseSkill;
@@ -21,6 +22,7 @@ import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.net.ReceivedCommand;
 import com.fumbbl.ffb.server.step.AbstractStep;
 import com.fumbbl.ffb.server.step.BlockCommandValidator;
+import com.fumbbl.ffb.server.step.EndTurnCommandValidator;
 import com.fumbbl.ffb.server.step.StepAction;
 import com.fumbbl.ffb.server.step.StepCommandStatus;
 import com.fumbbl.ffb.server.step.StepException;
@@ -30,6 +32,10 @@ import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.StepParameterSet;
 import com.fumbbl.ffb.server.step.UtilServerSteps;
 import com.fumbbl.ffb.server.step.bb2025.BlitzTargetValidator;
+import com.fumbbl.ffb.server.util.OfferedSkillService;
+import com.fumbbl.ffb.server.util.RejectedCommandLogger;
+import com.fumbbl.ffb.server.util.bb2025.BlockTargetService;
+import com.fumbbl.ffb.server.util.bb2025.PlayerActionChangeService;
 import com.fumbbl.ffb.util.StringTool;
 import com.fumbbl.ffb.util.bb2025.TurnActionLimitService;
 
@@ -59,6 +65,9 @@ public class StepInitBlocking extends AbstractStep {
 	private boolean fEndPlayerAction;
 	private boolean askForBlockKind, publishDefender;
 	private final TurnActionLimitService turnActionLimitService = new TurnActionLimitService();
+	private final PlayerActionChangeService playerActionChangeService = new PlayerActionChangeService();
+	private final OfferedSkillService offeredSkillService = new OfferedSkillService();
+	private final BlockTargetService blockTargetService = new BlockTargetService();
 
 	public StepInitBlocking(GameState pGameState) {
 		super(pGameState);
@@ -132,13 +141,20 @@ public class StepInitBlocking extends AbstractStep {
 	public StepCommandStatus handleCommand(ReceivedCommand pReceivedCommand) {
 		StepCommandStatus commandStatus = super.handleCommand(pReceivedCommand);
 		if (commandStatus == StepCommandStatus.UNHANDLED_COMMAND && UtilServerSteps.checkCommandIsFromCurrentPlayer(getGameState(), pReceivedCommand)) {
+			Game game = getGameState().getGame();
 			switch (pReceivedCommand.getId()) {
 				case CLIENT_BLOCK:
 					ClientCommandBlock blockCommand = (ClientCommandBlock) pReceivedCommand.getCommand();
 					// a block kind selection (Ball & Chain) is for the player that has been hit, who may not be the blitz target
 					if (new BlockCommandValidator().isValid(getGameState(), blockCommand)
-						&& ((fBlockDefenderId != null && fBlockDefenderId.equals(blockCommand.getDefenderId()))
+						&& (isBlockKindSelection(blockCommand.getDefenderId())
 						|| new BlitzTargetValidator().isValid(getGameState(), blockCommand))) {
+						if (!blockTargetService.canUseAttack(game, blockCommand)
+							|| (!isBlockKindSelection(blockCommand.getDefenderId())
+							&& !blockTargetService.isValidTarget(game, blockCommand.getDefenderId()))) {
+							reject(pReceivedCommand, "illegal block target or kind of attack");
+							break;
+						}
 						if ((fMultiBlockDefenderId == null) || !fMultiBlockDefenderId.equals(blockCommand.getDefenderId())) {
 							fBlockDefenderId = blockCommand.getDefenderId();
 							fUsingStab = blockCommand.isUsingStab();
@@ -152,8 +168,13 @@ public class StepInitBlocking extends AbstractStep {
 					break;
 				case CLIENT_USE_SKILL:
 					ClientCommandUseSkill useSkillCommand = (ClientCommandUseSkill) pReceivedCommand.getCommand();
-					if (useSkillCommand.getSkill().hasSkillProperty(NamedProperties.canAddBlockDie) && useSkillCommand.isSkillUsed()) {
+					if (useSkillCommand.isSkillUsed() && useSkillCommand.getSkill() != null
+						&& useSkillCommand.getSkill().hasSkillProperty(NamedProperties.canAddBlockDie)) {
 						TargetSelectionState targetSelectionState = getGameState().getGame().getFieldModel().getTargetSelectionState();
+						if (!canAddBlockDie(targetSelectionState, useSkillCommand.getSkill())) {
+							reject(pReceivedCommand, "block die can not be added");
+							break;
+						}
 						targetSelectionState.addUsedSkill(useSkillCommand.getSkill());
 						fBlockDefenderId = targetSelectionState.getSelectedPlayerId();
 						fUsingStab = false;
@@ -165,7 +186,7 @@ public class StepInitBlocking extends AbstractStep {
 					}
 					break;
 				case CLIENT_END_TURN:
-					if (UtilServerSteps.checkCommandIsFromCurrentPlayer(getGameState(), pReceivedCommand)) {
+					if (new EndTurnCommandValidator().isValid(getGameState(), pReceivedCommand)) {
 						fEndTurn = true;
 						commandStatus = StepCommandStatus.EXECUTE_STEP;
 					}
@@ -173,10 +194,10 @@ public class StepInitBlocking extends AbstractStep {
 				case CLIENT_ACTING_PLAYER:
 					ClientCommandActingPlayer actingPlayerCommand = (ClientCommandActingPlayer) pReceivedCommand.getCommand();
 					if (StringTool.isProvided(actingPlayerCommand.getPlayerId())) {
-						Game game = getGameState().getGame();
-						if (!turnActionLimitService.isActionAvailable(game, game.getPlayerById(actingPlayerCommand.getPlayerId()),
+						if (!playerActionChangeService.isAllowed(game, actingPlayerCommand)
+							|| !turnActionLimitService.isActionAvailable(game, game.getPlayerById(actingPlayerCommand.getPlayerId()),
 							actingPlayerCommand.getPlayerAction())) {
-							commandStatus = StepCommandStatus.SKIP_STEP;
+							reject(pReceivedCommand, "action can not be changed to " + actingPlayerCommand.getPlayerAction());
 							break;
 						}
 						UtilServerSteps.changePlayerAction(this, actingPlayerCommand.getPlayerId(),
@@ -194,6 +215,25 @@ public class StepInitBlocking extends AbstractStep {
 			executeStep();
 		}
 		return commandStatus;
+	}
+
+	private boolean isBlockKindSelection(String defenderId) {
+		return getGameState().getGame().getTurnMode() == TurnMode.SELECT_BLOCK_KIND
+			&& fBlockDefenderId != null && fBlockDefenderId.equals(defenderId);
+	}
+
+	private boolean canAddBlockDie(TargetSelectionState targetSelectionState, Skill skill) {
+		Game game = getGameState().getGame();
+		if (targetSelectionState == null
+			|| !offeredSkillService.hasUnused(game, game.getActingPlayer().getPlayer(), skill)) {
+			return false;
+		}
+		String targetId = targetSelectionState.getSelectedPlayerId();
+		return isBlockKindSelection(targetId) || blockTargetService.isValidTarget(game, targetId);
+	}
+
+	private void reject(ReceivedCommand receivedCommand, String reason) {
+		new RejectedCommandLogger().log(this, receivedCommand, reason);
 	}
 
 	private void executeStep() {
