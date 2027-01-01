@@ -181,7 +181,7 @@ Update this list in the pull request that implements a row. Entries are in the o
     `StepInitBlocking.executeStep`, as the server supplies defenders itself there (Ball & Chain, Frenzy, Squig Rage). The
     block kind selection (`SELECT_BLOCK_KIND`) only accepts the given defender. Stab, Chainsaw, Projectile Vomit, Breathe
     Fire and Chomp additionally require the skill, this was not part of the audit.
-  - 2.5 – 2.7, 2.13: `StepInitPassing` and `StepThrowKeg` are split, the `mixed` versions serve `bb2020` only.
+  - 2.5 – 2.7, 2.13: `StepInitPassing` and `StepThrowKeg` are split into `bb2020` and `bb2025` versions.
   - 2.8 – 2.10, 2.13, 2.14: the target rules are in `ActionTargetService`. I'll Carry You is checked by
     `PartnerPickUpService`.
   - 2.10: `StepInitThrowTeamMate` stores the state of the picked up player to restore it when another one is selected.
