@@ -129,6 +129,7 @@ public class StepInitPunt extends AbstractPlayerActionStep {
 					}
 					ClientCommandPuntToCrowd clientCommandPuntToCrowd = (ClientCommandPuntToCrowd) pReceivedCommand.getCommand();
 					puntToCrowd = clientCommandPuntToCrowd.isPuntToCrowd();
+					UtilServerDialog.hideDialog(getGameState());
 					commandStatus = StepCommandStatus.EXECUTE_STEP;
 					break;
 				default:

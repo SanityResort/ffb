@@ -200,11 +200,14 @@ public final class StepInitThrowTeamMate extends AbstractPlayerActionStep {
 				} else {
 					game.setDefenderId(thrownPlayerId);
 					PlayerState oldPlayerState = game.getFieldModel().getPlayerState(game.getDefender());
-					oldThrownPlayerState = oldPlayerState;
+					// the step is executed again if the action changes, the player might already be picked up then
+					if (!isPickedUp(game.getDefender())) {
+						oldThrownPlayerState = oldPlayerState;
+						publishParameter(new StepParameter(StepParameterKey.OLD_DEFENDER_STATE, oldPlayerState));
+					}
 					PlayerState thrownPlayerState = oldPlayerState.changeBase(PlayerState.PICKED_UP);
 					publishParameter(new StepParameter(StepParameterKey.THROWN_PLAYER_ID, thrownPlayerId));
 					publishParameter(new StepParameter(StepParameterKey.THROWN_PLAYER_STATE, thrownPlayerState));
-					publishParameter(new StepParameter(StepParameterKey.OLD_DEFENDER_STATE, oldPlayerState));
 					FieldCoordinate thrownPlayerCoordinate = game.getFieldModel().getPlayerCoordinate(game.getDefender());
 					publishParameter(new StepParameter(StepParameterKey.THROWN_PLAYER_COORDINATE, thrownPlayerCoordinate));
 					boolean thrownPlayerHasBall = thrownPlayerCoordinate.equals(game.getFieldModel().getBallCoordinate())

@@ -573,6 +573,23 @@ class ActionValidationTest {
 	}
 
 	@Test
+	void changingTheActionWithAPickedUpTeamMateKeepsTheirPreviousState() throws Exception {
+		setUp("Throw Team-Mate");
+		game.getFieldModel().setPlayerCoordinate(game.getPlayerById(FAR_TEAM_MATE), new FieldCoordinate(6, 6));
+		act(PlayerAction.THROW_TEAM_MATE);
+		IStep step = step(StepId.INIT_THROW_TEAM_MATE);
+		PlayerState before = game.getFieldModel().getPlayerState(game.getPlayerById(TEAM_MATE));
+		send(step, Commands.pickUpTeamMate(ACTOR, TEAM_MATE), homeSession);
+
+		assertEquals(StepCommandStatus.EXECUTE_STEP,
+			send(step, Commands.selectPlayer(ACTOR, PlayerAction.THROW_TEAM_MATE_MOVE), homeSession));
+		send(step, Commands.pickUpTeamMate(ACTOR, FAR_TEAM_MATE), homeSession);
+
+		assertEquals(before, game.getFieldModel().getPlayerState(game.getPlayerById(TEAM_MATE)));
+		assertEquals(PlayerState.PICKED_UP, baseState(FAR_TEAM_MATE));
+	}
+
+	@Test
 	void pickedUpTeamMateOfAnOlderSaveIsPutDownStanding() throws Exception {
 		setUp("Throw Team-Mate");
 		game.getFieldModel().setPlayerCoordinate(game.getPlayerById(FAR_TEAM_MATE), new FieldCoordinate(6, 6));
@@ -615,6 +632,22 @@ class ActionValidationTest {
 		assertIgnored(step, new ClientCommandPuntToCrowd(true), awaySession);
 		assertIgnored(step, new ClientCommandFieldCoordinate(new FieldCoordinate(7, 1)), homeSession);
 		assertEquals(StepCommandStatus.EXECUTE_STEP, send(step, new ClientCommandPuntToCrowd(true), homeSession));
+	}
+
+	@Test
+	void puntSquareCanBeChosenAfterDecliningToPuntToTheCrowd() throws Exception {
+		setUp(builder -> builder.withBallAt(7, 0), "Punt");
+		game.getFieldModel().setPlayerCoordinate(game.getPlayerById(ACTOR), new FieldCoordinate(7, 0));
+		act(PlayerAction.PUNT);
+		IStep step = step(StepId.INIT_PUNT);
+		step.start();
+
+		send(step, new ClientCommandPuntToCrowd(false), homeSession);
+
+		assertNull(game.getDialogParameter());
+		assertIgnored(step, new ClientCommandPuntToCrowd(true), homeSession);
+		assertEquals(StepCommandStatus.EXECUTE_STEP,
+			send(step, new ClientCommandFieldCoordinate(new FieldCoordinate(7, 1)), homeSession));
 	}
 
 	@Test
