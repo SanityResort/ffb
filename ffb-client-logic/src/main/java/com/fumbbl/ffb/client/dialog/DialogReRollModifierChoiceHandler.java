@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.client.dialog;
 
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.FactoryType;
 import com.fumbbl.ffb.StatusType;
 import com.fumbbl.ffb.client.FantasyFootballClient;
@@ -28,7 +27,7 @@ public class DialogReRollModifierChoiceHandler extends AbstractReRollDialogHandl
 
 			Player<?> player = game.getPlayerById(dialogParameter.getPlayerId());
 
-			if ((ClientMode.PLAYER == getClient().getMode()) && game.getTeamHome().hasPlayer(player)) {
+			if (getClient().getMode().isPlaying() && game.getTeamHome().hasPlayer(player)) {
 				setDialog(new DialogReRollModifierChoice(getClient(), dialogParameter));
 				getDialog().showDialog(this);
 

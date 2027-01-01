@@ -48,6 +48,7 @@ public class ClientCommandHandlerFactory {
 		register(new ClientCommandHandlerSketchSetColor(getClient()));
 		register(new ClientCommandHandlerSketchSetLabel(getClient()));
 		register(new ClientCommandHandlerSetPreventSketching(getClient()));
+		register(new ClientCommandHandlerDoOver(getClient()));
 	}
 
 	public void handleNetCommand(NetCommand pNetCommand, ClientCommandHandlerMode pMode) {

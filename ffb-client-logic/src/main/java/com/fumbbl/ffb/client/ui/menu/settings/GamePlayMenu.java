@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.client.ui.menu.settings;
 
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.CommonProperty;
 import com.fumbbl.ffb.IClientPropertyValue;
 import com.fumbbl.ffb.RulesCollection;
@@ -610,7 +609,7 @@ public class GamePlayMenu extends FfbMenu {
 		JMenu tacklezonesMenu = new JMenu(dimensionProvider, "Tacklezones");
 		tacklezonesMenu.setMnemonic(KeyEvent.VK_T);
 		if (UtilGameOption.isOptionEnabled(client.getGame(), GameOptionId.ENABLE_TACKLEZONE_OVERLAYS)
-			|| client.getMode() != ClientMode.PLAYER) {
+			|| !client.getMode().isPlaying()) {
 			add(tacklezonesMenu);
 		}
 

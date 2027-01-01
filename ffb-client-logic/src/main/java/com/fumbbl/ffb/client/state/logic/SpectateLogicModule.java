@@ -43,7 +43,7 @@ public class SpectateLogicModule extends LogicModule {
 	}
 
 	public boolean canSwitchToSpectate() {
-		return (client.getGame().getFinished() != null) && (ClientMode.PLAYER == client.getMode());
+		return (client.getGame().getFinished() != null) && (client.getMode().isPlaying());
 	}
 
 	public void startReplay() {

@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.client.dialog;
 
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.StatusType;
 import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.dialog.DialogId;
@@ -16,7 +15,7 @@ public class DialogStartGameHandler extends DialogHandler {
 	}
 
 	public void showDialog() {
-		if (ClientMode.PLAYER == getClient().getMode()) {
+		if (getClient().getMode().isPlaying()) {
 			if (getClient().getGame().getScheduled() != null) {
 				getClient().getCommunication().sendStartGame();
 			} else {

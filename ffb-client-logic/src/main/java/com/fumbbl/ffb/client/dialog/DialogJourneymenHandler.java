@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.client.dialog;
 
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.StatusType;
 import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.dialog.DialogId;
@@ -24,7 +23,7 @@ public class DialogJourneymenHandler extends DialogHandler {
 
 		if (dialogJourneymenParameter != null) {
 
-			if ((ClientMode.PLAYER == getClient().getMode())
+			if (getClient().getMode().isPlaying()
 					&& game.getTeamHome().getId().equals(dialogJourneymenParameter.getTeamId())) {
 				setDialog(new DialogJourneymen(getClient(), dialogJourneymenParameter.getNrOfSlots(),
 						dialogJourneymenParameter.getPositionIds()));

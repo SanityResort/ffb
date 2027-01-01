@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.client.dialog;
 
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.ReRolledActions;
 import com.fumbbl.ffb.SoundId;
 import com.fumbbl.ffb.StatusType;
@@ -36,7 +35,7 @@ public class DialogBlockRollHandler extends DialogHandler {
 
 		if (fDialogParameter != null) {
 
-			if ((ClientMode.PLAYER == getClient().getMode())
+			if (getClient().getMode().isPlaying()
 					&& game.getTeamHome().getId().equals(fDialogParameter.getChoosingTeamId())) {
 
 				clientData.clearBlockDiceResult();

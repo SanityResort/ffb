@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.client.ui;
 
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.CommonProperty;
 import com.fumbbl.ffb.FactoryType;
 import com.fumbbl.ffb.IClientPropertyValue;
@@ -382,7 +381,7 @@ public class TurnDiceStatusComponent extends JPanel
 			fEndTurnButtonHidden = clientData.isEndTurnButtonHidden();
 			drawBackground();
 			if (getSideBar().isHomeSide()) {
-				if (ClientMode.PLAYER == client.getMode()) {
+				if (client.getMode().isPlaying()) {
 					if (fHomePlaying) {
 						drawEndTurnButton();
 						drawBlockDice();

@@ -5,39 +5,25 @@ import com.fumbbl.ffb.CommonProperty;
 import com.fumbbl.ffb.FactoryManager;
 import com.fumbbl.ffb.FactoryType;
 import com.fumbbl.ffb.IClientPropertyValue;
-import com.fumbbl.ffb.PlayerState;
-import com.fumbbl.ffb.PlayerType;
-import com.fumbbl.ffb.SendToBoxReason;
-import com.fumbbl.ffb.TurnMode;
-import com.fumbbl.ffb.Weather;
 import com.fumbbl.ffb.client.handler.ClientCommandHandler;
 import com.fumbbl.ffb.client.handler.ClientCommandHandlerMode;
 import com.fumbbl.ffb.client.state.logic.ReplayLogicModule;
 import com.fumbbl.ffb.client.ui.LogComponent;
 import com.fumbbl.ffb.client.util.UiDispatcher;
-import com.fumbbl.ffb.dialog.DialogCoinChoiceParameter;
-import com.fumbbl.ffb.dialog.DialogStartGameParameter;
 import com.fumbbl.ffb.factory.IFactorySource;
-import com.fumbbl.ffb.inducement.Inducement;
 import com.fumbbl.ffb.marking.FieldMarker;
 import com.fumbbl.ffb.marking.PlayerMarker;
 import com.fumbbl.ffb.marking.TransientPlayerMarker;
-import com.fumbbl.ffb.model.FieldModel;
 import com.fumbbl.ffb.model.Game;
-import com.fumbbl.ffb.model.GameResult;
-import com.fumbbl.ffb.model.InducementSet;
 import com.fumbbl.ffb.model.Player;
-import com.fumbbl.ffb.model.PlayerResult;
-import com.fumbbl.ffb.model.Team;
-import com.fumbbl.ffb.model.TeamResult;
-import com.fumbbl.ffb.model.change.ModelChangeId;
 import com.fumbbl.ffb.net.NetCommandId;
 import com.fumbbl.ffb.net.commands.ServerCommand;
 import com.fumbbl.ffb.net.commands.ServerCommandModelSync;
 import com.fumbbl.ffb.net.commands.ServerCommandReplayStatus;
+import com.fumbbl.ffb.replay.DoOverPositionService;
+import com.fumbbl.ffb.replay.ReplayStateReconstructionService;
 import com.fumbbl.ffb.report.ReportId;
 import com.fumbbl.ffb.util.ArrayTool;
-import com.fumbbl.ffb.util.UtilBox;
 
 import javax.swing.Timer;
 import java.awt.event.ActionEvent;
@@ -67,6 +53,8 @@ public class ClientReplayer implements ActionListener {
 	private ClientCommandHandlerMode lastMode;
 	private final Timer fTimer;
 	private final UiDispatcher uiDispatcher = new UiDispatcher();
+	private final ReplayStateReconstructionService reconstructionService = new ReplayStateReconstructionService();
+	private final DoOverPositionService doOverPositionService = new DoOverPositionService();
 
 	public ClientReplayer(FantasyFootballClient pClient) {
 		fClient = pClient;
@@ -319,7 +307,8 @@ public class ClientReplayer implements ActionListener {
 				oldFieldMarker = oldGame.getFieldModel().getTransientFieldMarkers();
 				oldPlayerMarker = oldGame.getFieldModel().getTransientPlayerMarkers();
 			}
-			Game game = createGame();
+			Game game = reconstructionService.createBaseline(getClient().getGame(), getClient().getFactorySource(),
+				getClient().getFactoryManager());
 			getClient().setGame(game);
 
 			if (ArrayTool.isProvided(oldFieldMarker)) {
@@ -350,15 +339,7 @@ public class ClientReplayer implements ActionListener {
 			if (serverCommand != null) {
 				// System.out.println(serverCommand.toXml(0));
 				getClient().getCommandHandlerFactory().handleNetCommand(serverCommand, pMode);
-				if (serverCommand.getId() == NetCommandId.SERVER_MODEL_SYNC) {
-					ServerCommandModelSync modelSync = (ServerCommandModelSync) serverCommand;
-					if (Arrays.stream(modelSync.getModelChanges().getChanges())
-						.anyMatch(change -> change.getChangeId() == ModelChangeId.GAME_SET_DIALOG_PARAMETER
-							&& change.getValue() instanceof DialogCoinChoiceParameter)) {
-						reset(getClient().getGame().getTurnDataAway().getInducementSet());
-						reset(getClient().getGame().getTurnDataHome().getInducementSet());
-					}
-				}
+				reconstructionService.resetInducementsOnCoinChoice(getClient().getGame(), serverCommand);
 				if (pMode == ClientCommandHandlerMode.INITIALIZING) {
 					if (automarkingEnabled && markingAffectingCommands.contains(serverCommand.getCommandNr())) {
 						gameVersions.add(cloneGame(applicationSource, factoryManager));
@@ -378,10 +359,6 @@ public class ClientReplayer implements ActionListener {
 			highlightCommand(serverCommand.getCommandNr());
 		}
 		refreshUserInterface();
-	}
-
-	private void reset(InducementSet inducementSet) {
-		inducementSet.getInducementMapping().forEach((type, inducement) -> inducementSet.addInducement(new Inducement(type, inducement.getValue())));
 	}
 
 	private Game cloneGame(IFactorySource applicationSource, FactoryManager factoryManager) {
@@ -430,61 +407,6 @@ public class ClientReplayer implements ActionListener {
 				while (!commandShown && (commandNr > log.getMinimumCommandNr())) {
 					commandShown = log.highlightCommand(--commandNr, fReplayDirectionForward);
 				}
-			}
-		}
-	}
-
-	private Game createGame() {
-		Game oldGame = getClient().getGame();
-		Game game = new Game(getClient().getFactorySource(), getClient().getFactoryManager());
-		game.setId(oldGame.getId());
-		game.setTurnTime(oldGame.getTurnTime());
-		game.setGameTime(oldGame.getGameTime());
-		game.setHomePlaying(true);
-		game.setTurnMode(TurnMode.START_GAME);
-		game.setDialogParameter(new DialogStartGameParameter());
-		game.getFieldModel().setWeather(Weather.NICE);
-		game.getOptions().init(oldGame.getOptions());
-		GameResult oldGameResult = oldGame.getGameResult();
-		addTeam(game, oldGame.getTeamHome(), oldGameResult.getTeamResultHome(), true);
-		addTeam(game, oldGame.getTeamAway(), oldGameResult.getTeamResultAway(), false);
-		IFactorySource factorySource = oldGame.getRules().forContext(FactoryType.FactoryContext.GAME);
-		game.getTurnDataHome().getInducementSet().initFrom(factorySource, new InducementSet().toJsonValue());
-		game.getTurnDataAway().getInducementSet().initFrom(factorySource, new InducementSet().toJsonValue());
-		game.initializeRules();
-		return game;
-	}
-
-	private void addTeam(Game pGame, Team pTeam, TeamResult pOldTeamResult, boolean pHomeTeam) {
-		Player<?>[] players = pTeam.getPlayers();
-		if (pHomeTeam) {
-			pGame.getFieldModel().remove(pGame.getTeamHome());
-			pGame.setTeamHome(pTeam);
-		} else {
-			pGame.getFieldModel().remove(pGame.getTeamAway());
-			pGame.setTeamAway(pTeam);
-		}
-		FieldModel fieldModel = pGame.getFieldModel();
-		for (Player<?> player : players) {
-			// remove mercs, stars and raised players, they will be added via command later
-			PlayerType playerType = player.getPlayerType();
-			if ((playerType == null) || (playerType == PlayerType.MERCENARY)
-				|| (playerType == PlayerType.RAISED_FROM_DEAD)) {
-				fieldModel.remove(player);
-				pTeam.removePlayer(player);
-			} else {
-				PlayerResult playerResult = pGame.getGameResult().getPlayerResult(player);
-				if (player.getRecoveringInjury() != null) {
-					fieldModel.setPlayerState(player, new PlayerState(PlayerState.MISSING));
-					playerResult.setSendToBoxReason(SendToBoxReason.MNG);
-				} else {
-					fieldModel.setPlayerState(player, new PlayerState(PlayerState.RESERVE));
-				}
-				playerResult.setSeriousInjury(null);
-				playerResult.setSeriousInjuryDecay(null);
-				player.getEnhancementSources().forEach(player::removeEnhancements);
-				playerResult.setCurrentSpps(pOldTeamResult.getPlayerResult(player).getCurrentSpps());
-				UtilBox.putPlayerIntoBox(pGame, player);
 			}
 		}
 	}
@@ -630,5 +552,66 @@ public class ClientReplayer implements ActionListener {
 
 	public boolean isOnline() {
 		return online;
+	}
+
+	/**
+	 * Pauses the replay and moves it back to the last position a game can be continued from, unless it already is at such
+	 * a position.
+	 *
+	 * @return the position or {@link DoOverPositionService#NO_POSITION} if there is none, the replay is not moved then
+	 */
+	public int moveToDoOverPosition() {
+		pause();
+		getReplayControl().showPause();
+		List<ServerCommand> commands;
+		synchronized (fReplayList) {
+			commands = new ArrayList<>(fReplayList);
+		}
+		int position = doOverPositionService.findPosition(commands, Math.max(fLastReplayPosition, 0));
+		if (position != DoOverPositionService.NO_POSITION && position != fLastReplayPosition) {
+			boolean oldReplayDirectionForward = fReplayDirectionForward;
+			fReplayDirectionForward = position > fLastReplayPosition;
+			fSkipping = true;
+			replayTo(position, ClientCommandHandlerMode.REPLAYING, null);
+			fSkipping = false;
+			fReplayDirectionForward = oldReplayDirectionForward;
+		}
+		return position;
+	}
+
+	/**
+	 * Forgets the current replay, so the client can take part in a game afterwards. Has to be called on the event dispatch
+	 * thread.
+	 */
+	public void terminate() {
+		fTimer.stop();
+		fStopping = false;
+		fSkipping = false;
+		control = false;
+		online = false;
+		lastMode = null;
+		synchronized (fReplayList) {
+			fReplayList.clear();
+			fFirstCommandNr = 0;
+		}
+		synchronized (fUnseenList) {
+			fUnseenList.clear();
+			fUnseenPosition = 0;
+		}
+		fLastReplayPosition = -1;
+		fReplayDirectionForward = true;
+		setReplaySpeed(1);
+		markingAffectingCommands.clear();
+		markings.clear();
+		activeMarkingCommand = Integer.MIN_VALUE;
+
+		LogComponent log = getClient().getUserInterface().getLog();
+		log.hideHighlight();
+		log.enableReplay(false);
+		// the log contains the complete original game
+		log.detachLogDocument();
+		log.attachLogDocument();
+		getReplayControl().showPause();
+		getClient().getUserInterface().getChat().showReplay(false);
 	}
 }

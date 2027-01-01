@@ -138,6 +138,8 @@ public class ServerCommandHandlerJoinApproved extends ServerCommandHandler {
 			getServer().getDebugLog().logWithOutGameId(IServerLogLevel.WARN,
 				"Authenticating coach " + joinApprovedCommand.getCoach() + " for replay");
 
+			getServer().getReplaySessionManager().setAuthenticatedCoach(session, joinApprovedCommand.getCoach());
+
 			UtilServerStartGame.sendUserSettings(getServer(), joinApprovedCommand.getCoach(), session);
 		}
 

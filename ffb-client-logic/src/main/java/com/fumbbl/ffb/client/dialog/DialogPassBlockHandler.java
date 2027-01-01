@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.client.dialog;
 
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.FactoryType;
 import com.fumbbl.ffb.IIconProperty;
 import com.fumbbl.ffb.SoundId;
@@ -27,7 +26,7 @@ public class DialogPassBlockHandler extends DialogHandler {
 		OnTheBallMechanic onTheBallMechanic = (OnTheBallMechanic) game.getFactory(FactoryType.Factory.MECHANIC).forName(Mechanic.Type.ON_THE_BALL.name());
 		String displayName = onTheBallMechanic.displayStringKickOffInterference();
 
-		if ((ClientMode.PLAYER != getClient().getMode()) || !game.isHomePlaying()) {
+		if (!getClient().getMode().isPlaying() || !game.isHomePlaying()) {
 			showStatus(displayName, onTheBallMechanic.passInterferenceStatusDescription(), StatusType.WAITING);
 
 		} else {

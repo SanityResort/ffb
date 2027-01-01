@@ -32,7 +32,7 @@ class ServerCommandHandlerSocketClosedTest {
 		sessionManager.addSession(closing, REPLAY, "closing");
 		sessionManager.addSession(other, REPLAY, "other");
 		ReplayCache replayCache = mock(ReplayCache.class);
-		when(replayCache.replayState(REPLAY)).thenReturn(new ReplayState(REPLAY));
+		when(replayCache.replayState(REPLAY)).thenReturn(new ReplayState(REPLAY, 1));
 		ServerCommunication communication = mock(ServerCommunication.class);
 		doThrow(new IllegalStateException("broken")).when(communication).sendToReplaySession(any(), any());
 		FantasyFootballServer server = mock(FantasyFootballServer.class);

@@ -41,6 +41,11 @@ public class FumbblRequestLoadPlayerMarkingsForGameVersion extends AbstractFumbb
 		if (config == null) {
 			config = loadAutomarkingConfig(server, coach, game.getId(), game.getRules());
 			sessionManager.addAutoMarking(session, config);
+			if (server.getSessionManager().getGameIdForSession(session) > 0) {
+				// the replay was turned into a game in the meantime, the session must not be treated as a replay anymore
+				sessionManager.removeSession(session);
+				return;
+			}
 		}
 		updateSearchMode(processor.getServer(), coach, game.getId(), config);
 

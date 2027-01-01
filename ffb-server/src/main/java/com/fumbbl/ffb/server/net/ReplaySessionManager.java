@@ -22,12 +22,14 @@ public class ReplaySessionManager {
 	private final Map<Session, ReplayClient> replayClientForSession;
 	private final Map<Session, Long> lastPingBySession;
 	private final Map<Session, AutoMarkingConfig> autoMarkingBySession;
+	private final Map<Session, String> authenticatedCoachBySession;
 
 	public ReplaySessionManager() {
 		sessionsForReplay = new HashMap<>();
 		replayClientForSession = new HashMap<>();
 		lastPingBySession = new HashMap<>();
 		autoMarkingBySession = new HashMap<>();
+		authenticatedCoachBySession = new HashMap<>();
 	}
 
 	public synchronized void addSession(Session session, String name, String pCoach) {
@@ -51,6 +53,23 @@ public class ReplaySessionManager {
 		lastPingBySession.remove(session);
 		replayClientForSession.remove(session);
 		autoMarkingBySession.remove(session);
+		authenticatedCoachBySession.remove(session);
+	}
+
+	/**
+	 * Stores that the session belongs to the coach. Joining a replay does not require any credentials, so the name given
+	 * there must not be trusted on its own.
+	 */
+	public synchronized void setAuthenticatedCoach(Session session, String coach) {
+		authenticatedCoachBySession.put(session, coach);
+	}
+
+	/**
+	 * @return true if the coach name used in the replay has been verified for this session
+	 */
+	public synchronized boolean isAuthenticated(Session session) {
+		String coach = coach(session);
+		return coach != null && coach.equalsIgnoreCase(authenticatedCoachBySession.get(session));
 	}
 
 	private String getSharedReplayName(Session pSession) {
@@ -88,6 +107,14 @@ public class ReplaySessionManager {
 		}
 
 		return replayClient.sharedReplayName;
+	}
+
+	/**
+	 * @return the session of the coach taking part in the given replay, null if there is none
+	 */
+	public synchronized Session sessionOfCoach(String replayName, String coach) {
+		return sessionsForReplay.getOrDefault(replayName, Collections.emptySet()).stream()
+			.filter(session -> coach(session).equals(coach)).findFirst().orElse(null);
 	}
 
 	public synchronized Set<Session> otherSessions(Session session) {

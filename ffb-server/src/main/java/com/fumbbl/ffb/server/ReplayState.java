@@ -8,12 +8,14 @@ import java.util.Set;
 
 public class ReplayState {
 	private final String name;
+	private final long gameId;
 	private int commandNr, speed;
 	private boolean running, forward;
 	private final Set<String> coachesPreventedFromSketching = new HashSet<>();
 
-	public ReplayState(String name) {
+	public ReplayState(String name, long gameId) {
 		this.name = name;
+		this.gameId = gameId;
 	}
 
 	public void handleCommand(ReceivedCommand command) {
@@ -32,6 +34,10 @@ public class ReplayState {
 
 	public String getName() {
 		return name;
+	}
+
+	public long getGameId() {
+		return gameId;
 	}
 
 	public int getCommandNr() {

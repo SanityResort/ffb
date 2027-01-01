@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.client.dialog;
 
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.IDialogParameter;
 import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.dialog.DialogId;
@@ -18,7 +17,7 @@ public class DialogInformationOkayHandler extends DialogHandler {
 		Game game = getClient().getGame();
 
 		DialogInformationOkayParameter parameter = (DialogInformationOkayParameter) game.getDialogParameter();
-		if ((ClientMode.PLAYER == getClient().getMode()) && game.isHomePlaying()) {
+		if (getClient().getMode().isPlaying() && game.isHomePlaying()) {
 			setDialog(new DialogInformation(getClient(), parameter.getTitle(), parameter.getMessages(), DialogInformation.OK_DIALOG, true));
 			getDialog().showDialog(this);
 

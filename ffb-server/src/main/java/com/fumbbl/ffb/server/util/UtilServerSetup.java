@@ -30,6 +30,11 @@ public class UtilServerSetup {
 
 		if (gameState != null) {
 
+			if (gameState.isDoOver()) {
+				sendEmptyTeamSetupList(gameState);
+				return;
+			}
+
 			FantasyFootballServer server = gameState.getServer();
 			Game game = gameState.getGame();
 			Team team = game.isHomePlaying() ? game.getTeamHome() : game.getTeamAway();
@@ -55,7 +60,7 @@ public class UtilServerSetup {
 	public static void saveTeamSetup(GameState gameState, String pSetupName, int[] pPlayerNumbers,
 	                                 FieldCoordinate[] pPlayerCoordinates) {
 
-		if ((gameState != null) && StringTool.isProvided(pSetupName)) {
+		if ((gameState != null) && !gameState.isDoOver() && StringTool.isProvided(pSetupName)) {
 
 			FantasyFootballServer server = gameState.getServer();
 			Game game = gameState.getGame();
@@ -87,6 +92,11 @@ public class UtilServerSetup {
 
 		if (gameState != null) {
 
+			if (gameState.isDoOver()) {
+				sendEmptyTeamSetupList(gameState);
+				return;
+			}
+
 			FantasyFootballServer server = gameState.getServer();
 			Game game = gameState.getGame();
 			Team team = game.isHomePlaying() ? game.getTeamHome() : game.getTeamAway();
@@ -100,6 +110,18 @@ public class UtilServerSetup {
 
 		}
 
+	}
+
+	/**
+	 * Setups are stored per team. The coaches of a game created from a replay do not have to own the teams, so they must
+	 * neither see nor change them.
+	 */
+	private static void sendEmptyTeamSetupList(GameState gameState) {
+		FantasyFootballServer server = gameState.getServer();
+		long gameId = gameState.getId();
+		Session session = gameState.getGame().isHomePlaying() ? server.getSessionManager().getSessionOfHomeCoach(gameId)
+			: server.getSessionManager().getSessionOfAwayCoach(gameId);
+		server.getCommunication().sendTeamSetupList(session, new String[0]);
 	}
 
 	private static void queueTeamSetupList(FantasyFootballServer server, Game game, Team team, DbTransaction dbTransaction) {

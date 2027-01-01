@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.client.dialog;
 
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.StatusType;
 import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.dialog.DialogId;
@@ -29,7 +28,7 @@ public class DialogSelectPositionHandler extends DialogHandler {
 		if (dialogParameter != null) {
 
 			Team team = game.getTeamById(dialogParameter.getTeamId());
-			if ((ClientMode.PLAYER == getClient().getMode()) && game.getTeamHome() == team) {
+			if (getClient().getMode().isPlaying() && game.getTeamHome() == team) {
 				String dialogHeader = dialogParameter.getPositionChoiceMode().getDialogHeader();
 				List<RosterPosition> positions =
 					dialogParameter.getPositions().stream().map(id -> team.getRoster().getPositionById(id)).collect(

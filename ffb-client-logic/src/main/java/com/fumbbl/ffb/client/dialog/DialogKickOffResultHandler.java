@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.client.dialog;
 
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.FactoryType;
 import com.fumbbl.ffb.StatusType;
 import com.fumbbl.ffb.client.FantasyFootballClient;
@@ -27,7 +26,7 @@ public class DialogKickOffResultHandler extends DialogHandler {
 			KickoffResultFactory factory = game.getFactory(FactoryType.Factory.KICKOFF_RESULT);
 
 			String name = factory.forRoll(10).getName();
-			if ((ClientMode.PLAYER == getClient().getMode())
+			if (getClient().getMode().isPlaying()
 				&& game.getTeamHome().getId().equals(dialogKickOffResultParameter.getTeamId())) {
 
 				setDialog(new DialogKickOffResult(getClient(), name));

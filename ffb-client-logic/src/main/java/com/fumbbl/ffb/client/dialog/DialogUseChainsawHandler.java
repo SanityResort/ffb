@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.client.dialog;
 
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.StatusType;
 import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.dialog.DialogId;
@@ -21,7 +20,7 @@ public class DialogUseChainsawHandler extends DialogHandler {
 
 		if (dialogParameter != null) {
 
-			if ((ClientMode.PLAYER == getClient().getMode()) && game.getTeamHome().getId().equals(dialogParameter.getTeamId())) {
+			if (getClient().getMode().isPlaying() && game.getTeamHome().getId().equals(dialogParameter.getTeamId())) {
 				setDialog(new DialogUseChainsaw(getClient()));
 				getDialog().showDialog(this);
 

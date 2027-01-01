@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.client.util;
 
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.CommonProperty;
 import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.IClientPropertyValue;
@@ -35,7 +34,7 @@ public class MarkerService {
 
 	public void showMarkerPopup(final FantasyFootballClient pClient, Component source, final Player<?> pPlayer, int pX, int pY) {
 		if (pPlayer != null) {
-			boolean persistMarker = ClientMode.PLAYER == pClient.getMode() && !IClientPropertyValue.AUTO_MARKING.contains(pClient.getProperty(CommonProperty.SETTING_PLAYER_MARKING_TYPE));
+			boolean persistMarker = pClient.getMode().isPlaying() && !IClientPropertyValue.AUTO_MARKING.contains(pClient.getProperty(CommonProperty.SETTING_PLAYER_MARKING_TYPE));
 			PlayerMarker playerMarker = persistMarker ? pClient.getGame().getFieldModel().getPlayerMarker(pPlayer.getId()) : pClient.getGame().getFieldModel().getTransientPlayerMarker(pPlayer.getId());
 			String markerText = (playerMarker != null) ? playerMarker.getHomeText() : null;
 			final JTextField markerField = createMarkerPopup(pClient.getUserInterface(), source, "Mark Player", StringTool.print(markerText), pX, pY, !persistMarker);
@@ -62,7 +61,7 @@ public class MarkerService {
 	public void showMarkerPopup(final FantasyFootballClient pClient, Component source, final FieldCoordinate pCoordinate, int pX, int pY) {
 		if (pCoordinate != null) {
 			Game game = pClient.getGame();
-			boolean persistMarker = ClientMode.PLAYER == pClient.getMode();
+			boolean persistMarker = pClient.getMode().isPlaying();
 			FieldMarker fieldMarker = persistMarker ? game.getFieldModel().getFieldMarker(pCoordinate) : game.getFieldModel().getTransientFieldMarker(pCoordinate);
 			String markerText = (fieldMarker != null) ? fieldMarker.getHomeText() : null;
 

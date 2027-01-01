@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.client.dialog;
 
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.StatusType;
 import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.dialog.DialogId;
@@ -22,7 +21,7 @@ public class DialogTouchbackHandler extends DialogHandler {
 
 		Game game = getClient().getGame();
 
-		if ((ClientMode.PLAYER == getClient().getMode()) && !game.isHomePlaying()) {
+		if (getClient().getMode().isPlaying() && !game.isHomePlaying()) {
 			setDialog(new DialogInformation(getClient(), _DIALOG_TITLE,
 					new String[] { "You may give the ball to any member of your team." }, DialogInformation.OK_DIALOG, null));
 			getDialog().showDialog(this);

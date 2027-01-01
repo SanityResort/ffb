@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.client.dialog;
 
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.StatusType;
 import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.dialog.DialogId;
@@ -27,7 +26,7 @@ public class DialogSelectSkillHandler extends DialogHandler {
 		if (dialogParameter != null) {
 
 			Player<?> player = game.getPlayerById(dialogParameter.getPlayerId());
-			if ((ClientMode.PLAYER == getClient().getMode())
+			if (getClient().getMode().isPlaying()
 				&& game.getTeamHome().hasPlayer(player)) {
 				String dialogHeader = dialogParameter.getSkillChoiceMode().getDialogHeader(player.getName());
 				List<Skill> skills = dialogParameter.getSkills();

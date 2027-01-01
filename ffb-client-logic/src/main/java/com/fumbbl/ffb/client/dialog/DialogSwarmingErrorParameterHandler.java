@@ -1,7 +1,6 @@
 package com.fumbbl.ffb.client.dialog;
 
 import com.fumbbl.ffb.BoxType;
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.IIconProperty;
 import com.fumbbl.ffb.StatusType;
 import com.fumbbl.ffb.client.FantasyFootballClient;
@@ -22,7 +21,7 @@ public class DialogSwarmingErrorParameterHandler extends DialogHandler {
 		int allowed = ((DialogSwarmingErrorParameter) game.getDialogParameter()).getAllowed();
 		int actual = ((DialogSwarmingErrorParameter) game.getDialogParameter()).getActual();
 
-		if ((ClientMode.PLAYER == getClient().getMode()) && game.isHomePlaying()) {
+		if (getClient().getMode().isPlaying() && game.isHomePlaying()) {
 			SideBarComponent sideBarHome = getClient().getUserInterface().getSideBarHome();
 			if (!sideBarHome.isBoxOpen()) {
 				sideBarHome.openBox(BoxType.RESERVES);
@@ -41,7 +40,7 @@ public class DialogSwarmingErrorParameterHandler extends DialogHandler {
 	@Override
 	public void dialogClosed(IDialog pDialog) {
 		hideDialog();
-		if ((ClientMode.PLAYER == getClient().getMode()) && getClient().getGame().isHomePlaying()) {
+		if (getClient().getMode().isPlaying() && getClient().getGame().isHomePlaying()) {
 			SideBarComponent sideBarHome = getClient().getUserInterface().getSideBarHome();
 			sideBarHome.getTurnDiceStatusComponent().enableButton();
 		}

@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.client.dialog;
 
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.StatusType;
 import com.fumbbl.ffb.client.FantasyFootballClient;
 
@@ -17,7 +16,7 @@ public class DialogJoinHandler extends DialogHandler {
 	}
 
 	public void showDialog() {
-		if (ClientMode.PLAYER == getClient().getMode()) {
+		if (getClient().getMode().isPlaying()) {
 			showStatus(_STATUS_TITLE, "Waiting for coach to join the game.", StatusType.WAITING);
 		} else {
 			showStatus(_STATUS_TITLE, "Waiting for game to start.", StatusType.WAITING);

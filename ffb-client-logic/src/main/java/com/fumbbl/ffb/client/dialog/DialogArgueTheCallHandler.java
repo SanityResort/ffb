@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.client.dialog;
 
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.StatusType;
 import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.dialog.DialogArgueTheCallParameter;
@@ -26,7 +25,7 @@ public class DialogArgueTheCallHandler extends DialogHandler {
 		DialogArgueTheCallParameter dialogParameter = (DialogArgueTheCallParameter) game.getDialogParameter();
 		if (dialogParameter != null) {
 
-			if ((ClientMode.PLAYER == getClient().getMode())
+			if (getClient().getMode().isPlaying()
 					&& game.getTeamHome().getId().equals(dialogParameter.getTeamId())) {
 
 				if (ArrayTool.isProvided(dialogParameter.getPlayerIds()) && dialogParameter.getPlayerIds().length == 1) {

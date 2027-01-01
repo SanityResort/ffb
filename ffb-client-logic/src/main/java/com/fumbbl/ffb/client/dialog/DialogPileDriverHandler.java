@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.client.dialog;
 
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.StatusType;
 import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.dialog.DialogId;
@@ -21,7 +20,7 @@ public class DialogPileDriverHandler extends DialogHandler {
 		DialogPileDriverParameter dialogParameter = (DialogPileDriverParameter) game.getDialogParameter();
 		if (dialogParameter != null) {
 
-			if ((ClientMode.PLAYER == getClient().getMode())
+			if (getClient().getMode().isPlaying()
 					&& game.getTeamHome().getId().equals(dialogParameter.getTeamId())) {
 
 				if (dialogParameter.getKnockedDownPlayers().size() == 1) {

@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.client.dialog;
 
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.ConcedeGameStatus;
 import com.fumbbl.ffb.FactoryType;
 import com.fumbbl.ffb.client.FantasyFootballClient;
@@ -25,7 +24,7 @@ public class DialogGameConcessionHandler extends DialogHandler {
 
 		GameMechanic mechanic = (GameMechanic) game.getFactory(FactoryType.Factory.MECHANIC).forName(Mechanic.Type.GAME.name());
 
-		if ((ClientMode.PLAYER == getClient().getMode()) && (game.isHomePlaying())) {
+		if (getClient().getMode().isPlaying() && (game.isHomePlaying())) {
 			boolean legalConcession = mechanic.isLegalConcession(game, game.getTeamHome());
 			setDialog(new DialogConcedeGame(getClient(), legalConcession));
 			getDialog().showDialog(this);

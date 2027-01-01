@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.client.dialog;
 
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.FactoryType;
 import com.fumbbl.ffb.ReRollSource;
 import com.fumbbl.ffb.ReRollSourceComposer;
@@ -30,7 +29,7 @@ public class DialogReRollForTargetsPropertiesHandler extends AbstractReRollDialo
 			return;
 		}
 		Player<?> player = game.getPlayerById(parameter.getPlayerId());
-		if (ClientMode.PLAYER == getClient().getMode() && game.getTeamHome().hasPlayer(player)) {
+		if (getClient().getMode().isPlaying() && game.getTeamHome().hasPlayer(player)) {
 			setDialog(new DialogReRollForTargetsProperties(getClient(), parameter));
 			getDialog().showDialog(this);
 		} else {

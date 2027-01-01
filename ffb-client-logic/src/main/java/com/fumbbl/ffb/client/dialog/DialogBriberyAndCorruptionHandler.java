@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.client.dialog;
 
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.ReRollSources;
 import com.fumbbl.ffb.ReRolledActions;
 import com.fumbbl.ffb.StatusType;
@@ -23,7 +22,7 @@ public class DialogBriberyAndCorruptionHandler extends DialogHandler {
 		if (dialogParameter != null) {
 			Team team = game.getTeamById(dialogParameter.getTeamId());
 
-			if (team == game.getTeamHome() && getClient().getMode() == ClientMode.PLAYER) {
+			if (team == game.getTeamHome() && getClient().getMode().isPlaying()) {
 				setDialog(new DialogBriberyAndCorruption(getClient()));
 				getDialog().showDialog(this);
 			} else {
