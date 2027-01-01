@@ -41,6 +41,7 @@ import java.util.Arrays;
 @RulesCollection(RulesCollection.Rules.BB2025)
 public class StepThrowKeg extends AbstractStepWithReRoll {
 
+	private final ActionTargetService actionTargetService = new ActionTargetService();
 	private String playerId;
 	private int roll;
 
@@ -97,7 +98,7 @@ public class StepThrowKeg extends AbstractStepWithReRoll {
 					return;
 				}
 			} else {
-				if (!new ActionTargetService().canThrowKeg(game, playerId)) {
+				if (!actionTargetService.canThrowKeg(game, playerId)) {
 					return;
 				}
 				actingPlayer.markSkillUsed(skill);

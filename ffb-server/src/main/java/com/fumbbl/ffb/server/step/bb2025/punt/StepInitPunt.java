@@ -22,8 +22,6 @@ import com.fumbbl.ffb.net.commands.ClientCommandPuntToCrowd;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.net.ReceivedCommand;
-import com.fumbbl.ffb.server.step.AbstractStep;
-import com.fumbbl.ffb.server.step.EndTurnCommandValidator;
 import com.fumbbl.ffb.server.step.StepAction;
 import com.fumbbl.ffb.server.step.StepCommandStatus;
 import com.fumbbl.ffb.server.step.StepId;
@@ -31,14 +29,12 @@ import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.StepParameterSet;
 import com.fumbbl.ffb.server.step.UtilServerSteps;
+import com.fumbbl.ffb.server.step.bb2025.AbstractPlayerActionStep;
 import com.fumbbl.ffb.server.step.bb2025.shared.DeclaredActionChange;
-import com.fumbbl.ffb.server.util.RejectedCommandLogger;
 import com.fumbbl.ffb.server.util.UtilServerDialog;
-import com.fumbbl.ffb.server.util.bb2025.PlayerActionChangeService;
 import com.fumbbl.ffb.util.StringTool;
 import com.fumbbl.ffb.util.UtilCards;
 import com.fumbbl.ffb.util.UtilPlayer;
-import com.fumbbl.ffb.util.bb2025.TurnActionLimitService;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -47,14 +43,12 @@ import java.util.List;
 import java.util.Set;
 
 @RulesCollection(RulesCollection.Rules.BB2025)
-public class StepInitPunt extends AbstractStep {
+public class StepInitPunt extends AbstractPlayerActionStep {
 
 	private boolean endPlayerAction, endTurn;
 	private String goToLabelOnEnd;
 	private FieldCoordinate coordinateTo;
 	private Boolean puntToCrowd;
-	private final TurnActionLimitService turnActionLimitService = new TurnActionLimitService();
-	private final PlayerActionChangeService playerActionChangeService = new PlayerActionChangeService();
 	private final DeclaredActionChange declaredActionChange = new DeclaredActionChange();
 
 	public StepInitPunt(GameState pGameState) {
@@ -85,7 +79,7 @@ public class StepInitPunt extends AbstractStep {
 			&& UtilServerSteps.checkCommandIsFromCurrentPlayer(getGameState(), pReceivedCommand)) {
 			switch (pReceivedCommand.getId()) {
 				case CLIENT_END_TURN:
-					if (new EndTurnCommandValidator().isValid(getGameState(), pReceivedCommand)) {
+					if (endTurnCommandValidator.isValid(getGameState(), pReceivedCommand)) {
 						endTurn = true;
 						commandStatus = StepCommandStatus.EXECUTE_STEP;
 					}
@@ -158,10 +152,6 @@ public class StepInitPunt extends AbstractStep {
 		Player<?> punter = game.getActingPlayer().getPlayer();
 		return punter != null && coordinate != null && UtilPlayer.hasBall(game, punter)
 			&& findPuntSquares(game.getFieldModel().getPlayerCoordinate(punter)).contains(coordinate);
-	}
-
-	private void reject(ReceivedCommand receivedCommand, String reason) {
-		new RejectedCommandLogger().log(this, receivedCommand, reason);
 	}
 
 	@Override
@@ -248,7 +238,7 @@ public class StepInitPunt extends AbstractStep {
 	}
 
 	@Override
-	public AbstractStep initFrom(IFactorySource source, JsonValue jsonValue) {
+	public StepInitPunt initFrom(IFactorySource source, JsonValue jsonValue) {
 		super.initFrom(source, jsonValue);
 		JsonObject jsonObject = UtilJson.toJsonObject(jsonValue);
 		endPlayerAction = IServerJsonOption.END_PLAYER_ACTION.getFrom(source, jsonObject);

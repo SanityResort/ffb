@@ -17,8 +17,6 @@ import com.fumbbl.ffb.net.commands.ClientCommandThrowTeamMate;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.net.ReceivedCommand;
-import com.fumbbl.ffb.server.step.AbstractStep;
-import com.fumbbl.ffb.server.step.EndTurnCommandValidator;
 import com.fumbbl.ffb.server.step.StepAction;
 import com.fumbbl.ffb.server.step.StepCommandStatus;
 import com.fumbbl.ffb.server.step.StepException;
@@ -27,12 +25,9 @@ import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.StepParameterSet;
 import com.fumbbl.ffb.server.step.UtilServerSteps;
-import com.fumbbl.ffb.server.util.RejectedCommandLogger;
-import com.fumbbl.ffb.server.util.bb2025.ActionTargetService;
-import com.fumbbl.ffb.server.util.bb2025.PlayerActionChangeService;
+import com.fumbbl.ffb.server.step.bb2025.AbstractPlayerActionStep;
 import com.fumbbl.ffb.util.StringTool;
 import com.fumbbl.ffb.util.UtilRangeRuler;
-import com.fumbbl.ffb.util.bb2025.TurnActionLimitService;
 
 /**
  * Step to init the throw team mate sequence.
@@ -49,15 +44,12 @@ import com.fumbbl.ffb.util.bb2025.TurnActionLimitService;
  * @author Kalimar
  */
 @RulesCollection(RulesCollection.Rules.BB2025)
-public final class StepInitThrowTeamMate extends AbstractStep {
+public final class StepInitThrowTeamMate extends AbstractPlayerActionStep {
 
 	private String gotoLabelOnEnd, thrownPlayerId;
 	private FieldCoordinate targetCoordinate;
 	private PlayerState oldThrownPlayerState;
 	private boolean endTurn, endPlayerAction, kicked;
-	private final TurnActionLimitService turnActionLimitService = new TurnActionLimitService();
-	private final PlayerActionChangeService playerActionChangeService = new PlayerActionChangeService();
-	private final ActionTargetService actionTargetService = new ActionTargetService();
 
 	public StepInitThrowTeamMate(GameState pGameState) {
 		super(pGameState);
@@ -154,7 +146,7 @@ public final class StepInitThrowTeamMate extends AbstractStep {
 					commandStatus = StepCommandStatus.EXECUTE_STEP;
 					break;
 				case CLIENT_END_TURN:
-					if (new EndTurnCommandValidator().isValid(getGameState(), pReceivedCommand)) {
+					if (endTurnCommandValidator.isValid(getGameState(), pReceivedCommand)) {
 						endTurn = true;
 						commandStatus = StepCommandStatus.EXECUTE_STEP;
 					}
@@ -184,10 +176,6 @@ public final class StepInitThrowTeamMate extends AbstractStep {
 		PlayerState restoredState = oldThrownPlayerState != null ? oldThrownPlayerState
 			: game.getFieldModel().getPlayerState(thrownPlayer).changeBase(PlayerState.STANDING);
 		game.getFieldModel().setPlayerState(thrownPlayer, restoredState);
-	}
-
-	private void reject(ReceivedCommand receivedCommand, String reason) {
-		new RejectedCommandLogger().log(this, receivedCommand, reason);
 	}
 
 	private void executeStep() {

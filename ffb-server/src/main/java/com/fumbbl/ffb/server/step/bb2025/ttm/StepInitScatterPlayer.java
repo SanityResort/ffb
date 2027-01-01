@@ -53,7 +53,6 @@ import com.fumbbl.ffb.server.step.UtilServerSteps;
 import com.fumbbl.ffb.server.step.action.ttm.UtilThrowTeamMateSequence;
 import com.fumbbl.ffb.server.step.bb2025.command.HitPlayerTurnOverCommand;
 import com.fumbbl.ffb.server.step.mixed.ttm.TtmToCrowdHandler;
-import com.fumbbl.ffb.server.util.OfferedSkillService;
 import com.fumbbl.ffb.server.util.UtilServerCatchScatterThrowIn;
 import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerGame;
@@ -227,7 +226,6 @@ public final class StepInitScatterPlayer extends AbstractStepWithReRoll {
 		Game game = getGameState().getGame();
 		ActingPlayer actingPlayer = game.getActingPlayer();
 		Skill skill = command.getSkill();
-		OfferedSkillService offeredSkillService = new OfferedSkillService();
 
 		if (!offeredSkillService.isOffered(game, skill)
 			|| !offeredSkillService.hasUnused(game, actingPlayer.getPlayer(), skill)

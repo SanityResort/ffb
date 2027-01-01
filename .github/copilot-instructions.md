@@ -7,7 +7,8 @@
 - Never use inheritance between ruleset classes (e.g. a `bb2025` step extending a `bb2020` or `mixed` step). Duplicate the class into each affected ruleset package and keep each ruleset's logic self-contained. If a shared `mixed` class ends up used by only one ruleset after such a change, move it to that ruleset's package and leave the other rulesets' logic untouched.
 
 ## Services
-- Prefer instantiable service classes with instance methods over static utility classes/methods; create a service instance at the call site instead of calling static methods.
+- Prefer instantiable service classes with instance methods over static utility classes/methods. Keep stateless services in a `private final` member instead of instantiating them on every use. If several subclasses use the same service, make it a `protected final` member of their super class where possible.
+- Do not repeat the same helper method in several subclasses, move it to their super class. Ruleset-specific services and helpers go into a super class within that ruleset package, not into classes shared by all rulesets.
 
 ## Naming
 - Do not use legacy `f` or `p` prefixes for new fields or parameters.

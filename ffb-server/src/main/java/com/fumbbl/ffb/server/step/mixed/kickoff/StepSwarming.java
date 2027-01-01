@@ -13,7 +13,6 @@ import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.net.ReceivedCommand;
 import com.fumbbl.ffb.server.step.AbstractStep;
-import com.fumbbl.ffb.server.step.EndTurnCommandValidator;
 import com.fumbbl.ffb.server.step.StepCommandStatus;
 import com.fumbbl.ffb.server.step.StepId;
 import com.fumbbl.ffb.server.step.StepParameter;
@@ -69,7 +68,7 @@ public class StepSwarming extends AbstractStep {
 
 		switch (pReceivedCommand.getId()) {
 		case CLIENT_END_TURN:
-			if (new EndTurnCommandValidator().isValid(getGameState(), pReceivedCommand, TurnMode.SWARMING)) {
+			if (endTurnCommandValidator.isValid(getGameState(), pReceivedCommand, TurnMode.SWARMING)) {
 				setPlayerCoordinates(((ClientCommandEndTurn) pReceivedCommand.getCommand()).getPlayerCoordinates());
 				state.endTurn = true;
 				executeStep();

@@ -31,7 +31,6 @@ import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.factory.SequenceGeneratorFactory;
 import com.fumbbl.ffb.server.net.ReceivedCommand;
 import com.fumbbl.ffb.server.step.AbstractStep;
-import com.fumbbl.ffb.server.step.EndTurnCommandValidator;
 import com.fumbbl.ffb.server.step.IStepLabel;
 import com.fumbbl.ffb.server.step.StepAction;
 import com.fumbbl.ffb.server.step.StepCommandStatus;
@@ -52,8 +51,6 @@ import com.fumbbl.ffb.server.step.generator.Sequence;
 import com.fumbbl.ffb.server.step.generator.SequenceGenerator;
 import com.fumbbl.ffb.server.step.generator.ThenIStartedBlastin;
 import com.fumbbl.ffb.server.step.generator.Treacherous;
-import com.fumbbl.ffb.server.util.OfferedSkillService;
-import com.fumbbl.ffb.server.util.RejectedCommandLogger;
 import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerGame;
 import com.fumbbl.ffb.server.util.bb2025.ActionTargetService;
@@ -65,6 +62,8 @@ import java.util.Arrays;
 @RulesCollection(RulesCollection.Rules.BB2025)
 public class StepSelectBlitzTarget extends AbstractStep {
 
+	private final ActionTargetService actionTargetService = new ActionTargetService();
+	private final PartnerPickUpService partnerPickUpService = new PartnerPickUpService();
 	private final SquigRageService squigRageService = new SquigRageService();
 	private final DeclaredActionChange declaredActionChange = new DeclaredActionChange();
 	private String gotoLabelOnEnd;
@@ -111,7 +110,7 @@ public class StepSelectBlitzTarget extends AbstractStep {
 					String targetPlayerId = ((ClientCommandTargetSelected) pReceivedCommand.getCommand()).getTargetPlayerId();
 					// selecting the blitzing player cancels the action
 					if (blitzer == null || (!blitzer.getId().equals(targetPlayerId)
-						&& !new ActionTargetService().canBeBlitzed(game, targetPlayerId))) {
+						&& !actionTargetService.canBeBlitzed(game, targetPlayerId))) {
 						reject(pReceivedCommand, "illegal blitz target");
 						break;
 					}
@@ -119,7 +118,7 @@ public class StepSelectBlitzTarget extends AbstractStep {
 					status = StepCommandStatus.EXECUTE_STEP;
 					break;
 				case CLIENT_END_TURN:
-					if (new EndTurnCommandValidator().isValid(getGameState(), pReceivedCommand)) {
+					if (endTurnCommandValidator.isValid(getGameState(), pReceivedCommand)) {
 						endTurn = true;
 						checkForgo = true;
 						status = StepCommandStatus.EXECUTE_STEP;
@@ -228,14 +227,10 @@ public class StepSelectBlitzTarget extends AbstractStep {
 			return false;
 		}
 		if (skill.hasSkillProperty(NamedProperties.canCarryPartner)) {
-			return new PartnerPickUpService().canPickUp(getGameState());
+			return partnerPickUpService.canPickUp(getGameState());
 		}
 		Game game = getGameState().getGame();
-		return new OfferedSkillService().hasUnused(game, game.getActingPlayer().getPlayer(), skill);
-	}
-
-	private void reject(ReceivedCommand receivedCommand, String reason) {
-		new RejectedCommandLogger().log(this, receivedCommand, reason);
+		return offeredSkillService.hasUnused(game, game.getActingPlayer().getPlayer(), skill);
 	}
 
 	@Override

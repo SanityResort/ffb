@@ -77,7 +77,7 @@ public class StepSwarming extends AbstractStep {
 
 		switch (pReceivedCommand.getId()) {
 			case CLIENT_END_TURN:
-				if (new EndTurnCommandValidator().isValid(getGameState(), pReceivedCommand, TurnMode.SWARMING)) {
+				if (endTurnCommandValidator.isValid(getGameState(), pReceivedCommand, TurnMode.SWARMING)) {
 					setPlayerCoordinates(((ClientCommandEndTurn) pReceivedCommand.getCommand()).getPlayerCoordinates());
 					state.endTurn = true;
 					executeStep();

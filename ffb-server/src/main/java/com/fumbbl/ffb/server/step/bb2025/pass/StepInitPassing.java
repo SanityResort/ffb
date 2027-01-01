@@ -22,8 +22,6 @@ import com.fumbbl.ffb.net.commands.ClientCommandPass;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.net.ReceivedCommand;
-import com.fumbbl.ffb.server.step.AbstractStep;
-import com.fumbbl.ffb.server.step.EndTurnCommandValidator;
 import com.fumbbl.ffb.server.step.StepAction;
 import com.fumbbl.ffb.server.step.StepCommandStatus;
 import com.fumbbl.ffb.server.step.StepException;
@@ -32,12 +30,9 @@ import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.StepParameterSet;
 import com.fumbbl.ffb.server.step.UtilServerSteps;
-import com.fumbbl.ffb.server.util.RejectedCommandLogger;
-import com.fumbbl.ffb.server.util.bb2025.PassDeclarationService;
-import com.fumbbl.ffb.server.util.bb2025.PlayerActionChangeService;
+import com.fumbbl.ffb.server.step.bb2025.AbstractPlayerActionStep;
 import com.fumbbl.ffb.util.StringTool;
 import com.fumbbl.ffb.util.UtilRangeRuler;
-import com.fumbbl.ffb.util.bb2025.TurnActionLimitService;
 
 /**
  * Initialization step of the pass sequence.
@@ -55,15 +50,12 @@ import com.fumbbl.ffb.util.bb2025.TurnActionLimitService;
  * @author Kalimar
  */
 @RulesCollection(RulesCollection.Rules.BB2025)
-public final class StepInitPassing extends AbstractStep {
+public final class StepInitPassing extends AbstractPlayerActionStep {
 
 	private String fGotoLabelOnEnd;
 	private String fCatcherId;
 	private boolean fEndTurn;
 	private boolean fEndPlayerAction;
-	private final PassDeclarationService passDeclarationService = new PassDeclarationService();
-	private final PlayerActionChangeService playerActionChangeService = new PlayerActionChangeService();
-	private final TurnActionLimitService turnActionLimitService = new TurnActionLimitService();
 
 	public StepInitPassing(GameState pGameState) {
 		super(pGameState);
@@ -187,7 +179,7 @@ public final class StepInitPassing extends AbstractStep {
 					commandStatus = StepCommandStatus.EXECUTE_STEP;
 					break;
 				case CLIENT_END_TURN:
-					if (new EndTurnCommandValidator().isValid(getGameState(), pReceivedCommand)) {
+					if (endTurnCommandValidator.isValid(getGameState(), pReceivedCommand)) {
 						fEndTurn = true;
 						commandStatus = StepCommandStatus.EXECUTE_STEP;
 					}
@@ -209,10 +201,6 @@ public final class StepInitPassing extends AbstractStep {
 			return UtilServerSteps.checkCommandIsFromPlayerTeam(getGameState(), receivedCommand, game.getThrower());
 		}
 		return UtilServerSteps.checkCommandIsFromCurrentPlayer(getGameState(), receivedCommand);
-	}
-
-	private void reject(ReceivedCommand receivedCommand, String reason) {
-		new RejectedCommandLogger().log(this, receivedCommand, reason);
 	}
 
 	private void executeStep() {

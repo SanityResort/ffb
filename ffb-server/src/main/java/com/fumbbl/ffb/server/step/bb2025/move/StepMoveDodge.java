@@ -56,7 +56,6 @@ import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.StepParameterSet;
 import com.fumbbl.ffb.server.step.bb2025.shared.StallingExtension;
-import com.fumbbl.ffb.server.util.OfferedSkillService;
 import com.fumbbl.ffb.server.util.ReRollRequest;
 import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerReRoll;
@@ -101,7 +100,6 @@ public class StepMoveDodge extends AbstractStepWithReRoll {
 		"Diving Tackle can still be declared, the listed rolls include its modifier.";
 
 	private final DodgeModifierSelectionService selectionService = new DodgeModifierSelectionService();
-	private final OfferedSkillService offeredSkillService = new OfferedSkillService();
 	private final DivingTackleModifierService divingTackleService = new DivingTackleModifierService();
 	private final StallingExtension stallingExtension = new StallingExtension();
 

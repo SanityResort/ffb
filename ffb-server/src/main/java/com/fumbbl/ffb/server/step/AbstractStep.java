@@ -42,6 +42,8 @@ import com.fumbbl.ffb.server.net.ReceivedCommand;
 import com.fumbbl.ffb.server.net.SessionManager;
 import com.fumbbl.ffb.server.step.generator.EndGame;
 import com.fumbbl.ffb.server.step.generator.SequenceGenerator;
+import com.fumbbl.ffb.server.util.OfferedSkillService;
+import com.fumbbl.ffb.server.util.RejectedCommandLogger;
 import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerGame;
 
@@ -55,6 +57,11 @@ import java.util.stream.Collectors;
  * @author Kalimar
  */
 public abstract class AbstractStep implements IStep {
+
+	protected final EndTurnCommandValidator endTurnCommandValidator = new EndTurnCommandValidator();
+	protected final BlockCommandValidator blockCommandValidator = new BlockCommandValidator();
+	protected final OfferedSkillService offeredSkillService = new OfferedSkillService();
+	private final RejectedCommandLogger rejectedCommandLogger = new RejectedCommandLogger();
 
 	private final GameState fGameState;
 	private StepResult fStepResult;
@@ -124,6 +131,13 @@ public abstract class AbstractStep implements IStep {
 				break;
 		}
 		return commandStatus;
+	}
+
+	/**
+	 * Logs that the command was ignored. Does not change the state of the step or the game.
+	 */
+	protected void reject(ReceivedCommand receivedCommand, String reason) {
+		rejectedCommandLogger.log(this, receivedCommand, reason);
 	}
 
 	private StepCommandStatus handleSetupCommand(ReceivedCommand command) {

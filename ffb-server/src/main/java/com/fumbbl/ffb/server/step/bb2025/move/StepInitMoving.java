@@ -32,9 +32,6 @@ import com.fumbbl.ffb.report.mixed.ReportFumblerooskie;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.net.ReceivedCommand;
-import com.fumbbl.ffb.server.step.AbstractStep;
-import com.fumbbl.ffb.server.step.BlockCommandValidator;
-import com.fumbbl.ffb.server.step.EndTurnCommandValidator;
 import com.fumbbl.ffb.server.step.StepAction;
 import com.fumbbl.ffb.server.step.StepCommandStatus;
 import com.fumbbl.ffb.server.step.StepException;
@@ -43,23 +40,16 @@ import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.StepParameterSet;
 import com.fumbbl.ffb.server.step.UtilServerSteps;
-import com.fumbbl.ffb.server.step.bb2025.BlitzTargetValidator;
+import com.fumbbl.ffb.server.step.bb2025.AbstractPlayerActionStep;
 import com.fumbbl.ffb.server.step.generator.IllCarryYou;
 import com.fumbbl.ffb.server.step.generator.Move;
 import com.fumbbl.ffb.server.step.generator.SequenceGenerator;
-import com.fumbbl.ffb.server.util.OfferedSkillService;
-import com.fumbbl.ffb.server.util.RejectedCommandLogger;
 import com.fumbbl.ffb.server.util.ServerUtilBlock;
 import com.fumbbl.ffb.server.util.UtilServerPlayerMove;
-import com.fumbbl.ffb.server.util.bb2025.ActionTargetService;
-import com.fumbbl.ffb.server.util.bb2025.BlockTargetService;
 import com.fumbbl.ffb.server.util.bb2025.PartnerPickUpService;
-import com.fumbbl.ffb.server.util.bb2025.PassDeclarationService;
-import com.fumbbl.ffb.server.util.bb2025.PlayerActionChangeService;
 import com.fumbbl.ffb.util.ArrayTool;
 import com.fumbbl.ffb.util.StringTool;
 import com.fumbbl.ffb.util.UtilPlayer;
-import com.fumbbl.ffb.util.bb2025.TurnActionLimitService;
 
 /**
  * Step to init the move sequence.
@@ -83,19 +73,13 @@ import com.fumbbl.ffb.util.bb2025.TurnActionLimitService;
  * @author Kalimar
  */
 @RulesCollection(RulesCollection.Rules.BB2025)
-public class StepInitMoving extends AbstractStep {
+public class StepInitMoving extends AbstractPlayerActionStep {
 
 	private String fGotoLabelOnEnd;
 	private FieldCoordinate[] fMoveStack;
 	private String fGazeVictimId, ballAndChainRrSetting;
 	private boolean fEndTurn, fEndPlayerAction;
-	private final TurnActionLimitService turnActionLimitService = new TurnActionLimitService();
-	private final PlayerActionChangeService playerActionChangeService = new PlayerActionChangeService();
-	private final OfferedSkillService offeredSkillService = new OfferedSkillService();
 	private final PartnerPickUpService partnerPickUpService = new PartnerPickUpService();
-	private final PassDeclarationService passDeclarationService = new PassDeclarationService();
-	private final BlockTargetService blockTargetService = new BlockTargetService();
-	private final ActionTargetService actionTargetService = new ActionTargetService();
 
 	public StepInitMoving(GameState pGameState) {
 		super(pGameState);
@@ -196,8 +180,8 @@ public class StepInitMoving extends AbstractStep {
 					break;
 				case CLIENT_BLOCK:
 					ClientCommandBlock blockCommand = (ClientCommandBlock) pReceivedCommand.getCommand();
-					if (new BlockCommandValidator().isValid(getGameState(), blockCommand)
-						&& new BlitzTargetValidator().isValid(getGameState(), blockCommand)) {
+					if (blockCommandValidator.isValid(getGameState(), blockCommand)
+						&& blitzTargetValidator.isValid(getGameState(), blockCommand)) {
 						if ((actingPlayer.getPlayerAction() == PlayerAction.BLITZ_MOVE ||
 							actingPlayer.getPlayerAction() == PlayerAction.KICK_EM_BLITZ) && !actingPlayer.hasBlocked()
 							|| actingPlayer.getPlayerAction() == PlayerAction.PUTRID_REGURGITATION_BLITZ) {
@@ -317,7 +301,7 @@ public class StepInitMoving extends AbstractStep {
 					}
 					break;
 				case CLIENT_END_TURN:
-					if (new EndTurnCommandValidator().isValid(getGameState(), pReceivedCommand)) {
+					if (endTurnCommandValidator.isValid(getGameState(), pReceivedCommand)) {
 						fEndTurn = true;
 						commandStatus = StepCommandStatus.EXECUTE_STEP;
 					}
@@ -387,10 +371,6 @@ public class StepInitMoving extends AbstractStep {
 		}
 		return !skill.hasSkillProperty(NamedProperties.canAddBlockDie)
 			|| (actingPlayer.getPlayerAction() == PlayerAction.BLITZ_MOVE && blockTargetService.canAddBlockDie(game));
-	}
-
-	private void reject(ReceivedCommand receivedCommand, String reason) {
-		new RejectedCommandLogger().log(this, receivedCommand, reason);
 	}
 
 	private void executeStep() {

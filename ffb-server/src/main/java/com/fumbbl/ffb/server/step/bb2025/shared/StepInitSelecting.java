@@ -22,29 +22,21 @@ import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.net.ReceivedCommand;
 import com.fumbbl.ffb.server.step.*;
-import com.fumbbl.ffb.server.step.BlockCommandValidator;
-import com.fumbbl.ffb.server.step.bb2025.BlitzTargetValidator;
+import com.fumbbl.ffb.server.step.bb2025.AbstractPlayerActionStep;
 import com.fumbbl.ffb.server.step.generator.IllCarryYou;
 import com.fumbbl.ffb.server.step.generator.Select;
 import com.fumbbl.ffb.server.step.generator.SequenceGenerator;
 import com.fumbbl.ffb.server.step.mixed.pass.state.PassState;
-import com.fumbbl.ffb.server.util.OfferedSkillService;
-import com.fumbbl.ffb.server.util.RejectedCommandLogger;
 import com.fumbbl.ffb.server.util.ServerUtilBlock;
 import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerGame;
 import com.fumbbl.ffb.server.util.UtilServerPlayerMove;
-import com.fumbbl.ffb.server.util.bb2025.ActionTargetService;
-import com.fumbbl.ffb.server.util.bb2025.BlockTargetService;
 import com.fumbbl.ffb.server.util.bb2025.PartnerPickUpService;
-import com.fumbbl.ffb.server.util.bb2025.PassDeclarationService;
-import com.fumbbl.ffb.server.util.bb2025.PlayerActionChangeService;
 import com.fumbbl.ffb.server.util.bb2025.PlayerActionLegalityService;
 import com.fumbbl.ffb.util.StringTool;
 import com.fumbbl.ffb.util.UtilCards;
 import com.fumbbl.ffb.util.UtilPlayer;
 import com.fumbbl.ffb.util.bb2025.SquigRageService;
-import com.fumbbl.ffb.util.bb2025.TurnActionLimitService;
 
 import java.util.List;
 
@@ -67,7 +59,7 @@ import java.util.List;
  * @author Kalimar
  */
 @RulesCollection(RulesCollection.Rules.BB2025)
-public final class StepInitSelecting extends AbstractStep {
+public final class StepInitSelecting extends AbstractPlayerActionStep {
 	private String fGotoLabelOnEnd;
 	private PlayerAction fDispatchPlayerAction;
 	private boolean fEndTurn;
@@ -77,14 +69,8 @@ public final class StepInitSelecting extends AbstractStep {
 	private transient boolean fUpdatePersistence;
 
 	private final StallingExtension stallingExtension = new StallingExtension();
-	private final TurnActionLimitService turnActionLimitService = new TurnActionLimitService();
 	private final PlayerActionLegalityService playerActionLegalityService = new PlayerActionLegalityService();
-	private final PlayerActionChangeService playerActionChangeService = new PlayerActionChangeService();
-	private final BlockTargetService blockTargetService = new BlockTargetService();
-	private final PassDeclarationService passDeclarationService = new PassDeclarationService();
-	private final ActionTargetService actionTargetService = new ActionTargetService();
 	private final PartnerPickUpService partnerPickUpService = new PartnerPickUpService();
-	private final OfferedSkillService offeredSkillService = new OfferedSkillService();
 	private final SquigRageService squigRageService = new SquigRageService();
 	private final DeclaredActionChange declaredActionChange = new DeclaredActionChange();
 
@@ -311,8 +297,8 @@ public final class StepInitSelecting extends AbstractStep {
 					break;
 				case CLIENT_BLOCK:
 					ClientCommandBlock blockCommand = (ClientCommandBlock) pReceivedCommand.getCommand();
-					if (new BlockCommandValidator().isValid(getGameState(), blockCommand)
-						&& new BlitzTargetValidator().isValid(getGameState(), blockCommand)) {
+					if (blockCommandValidator.isValid(getGameState(), blockCommand)
+						&& blitzTargetValidator.isValid(getGameState(), blockCommand)) {
 						if (!blockTargetService.isValidTarget(game, blockCommand.getDefenderId())
 							|| !blockTargetService.canUseAttack(game, blockCommand)) {
 							reject(pReceivedCommand, "illegal block target or kind of attack");
@@ -607,10 +593,6 @@ public final class StepInitSelecting extends AbstractStep {
 	// the client of the away coach sees a mirrored pitch
 	private FieldCoordinate toHomePerspective(Game game, FieldCoordinate coordinate) {
 		return coordinate == null || game.isHomePlaying() ? coordinate : coordinate.transform();
-	}
-
-	private void reject(ReceivedCommand receivedCommand, String reason) {
-		new RejectedCommandLogger().log(this, receivedCommand, reason);
 	}
 
 	@Override

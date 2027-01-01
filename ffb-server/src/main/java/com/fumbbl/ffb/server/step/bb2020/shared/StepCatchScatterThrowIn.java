@@ -64,7 +64,6 @@ import com.fumbbl.ffb.server.step.generator.QuickBite;
 import com.fumbbl.ffb.server.step.generator.SequenceGenerator;
 import com.fumbbl.ffb.server.step.generator.SpikedBallApo;
 import com.fumbbl.ffb.server.step.mixed.pass.state.PassState;
-import com.fumbbl.ffb.server.util.OfferedSkillService;
 import com.fumbbl.ffb.server.util.UtilServerCards;
 import com.fumbbl.ffb.server.util.UtilServerCatchScatterThrowIn;
 import com.fumbbl.ffb.server.util.UtilServerDialog;
@@ -219,7 +218,7 @@ public class StepCatchScatterThrowIn extends AbstractStepWithReRoll {
 		return passState != null && passState.getUsingBlastIt() == null
 			&& actingPlayer.getPlayerAction() == PlayerAction.HAIL_MARY_PASS
 			&& skill.equals(UtilCards.getUnusedSkillWithProperty(actingPlayer, NamedProperties.grantsCatchBonusToReceiver))
-			&& new OfferedSkillService().isOffered(game, skill);
+			&& offeredSkillService.isOffered(game, skill);
 	}
 
 	/**
@@ -231,7 +230,7 @@ public class StepCatchScatterThrowIn extends AbstractStepWithReRoll {
 		Player<?> catcher = game.getPlayerById(fCatcherId);
 		if (getReRolledAction() != ReRolledActions.CATCH || fCatchScatterThrowInMode == null
 			|| skill.getRerollSource(ReRolledActions.CATCH) == null || !UtilCards.hasSkill(catcher, skill)
-			|| !new OfferedSkillService().isOffered(game, skill)) {
+			|| !offeredSkillService.isOffered(game, skill)) {
 			return false;
 		}
 		GameOptionBoolean catchForBombs = (GameOptionBoolean) game.getOptions()

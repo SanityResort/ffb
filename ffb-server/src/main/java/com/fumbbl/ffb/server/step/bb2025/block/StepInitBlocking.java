@@ -20,9 +20,6 @@ import com.fumbbl.ffb.net.commands.ClientCommandUseSkill;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.net.ReceivedCommand;
-import com.fumbbl.ffb.server.step.AbstractStep;
-import com.fumbbl.ffb.server.step.BlockCommandValidator;
-import com.fumbbl.ffb.server.step.EndTurnCommandValidator;
 import com.fumbbl.ffb.server.step.StepAction;
 import com.fumbbl.ffb.server.step.StepCommandStatus;
 import com.fumbbl.ffb.server.step.StepException;
@@ -31,13 +28,8 @@ import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.StepParameterSet;
 import com.fumbbl.ffb.server.step.UtilServerSteps;
-import com.fumbbl.ffb.server.step.bb2025.BlitzTargetValidator;
-import com.fumbbl.ffb.server.util.OfferedSkillService;
-import com.fumbbl.ffb.server.util.RejectedCommandLogger;
-import com.fumbbl.ffb.server.util.bb2025.BlockTargetService;
-import com.fumbbl.ffb.server.util.bb2025.PlayerActionChangeService;
+import com.fumbbl.ffb.server.step.bb2025.AbstractPlayerActionStep;
 import com.fumbbl.ffb.util.StringTool;
-import com.fumbbl.ffb.util.bb2025.TurnActionLimitService;
 
 /**
  * Step to init the block sequence.
@@ -55,7 +47,7 @@ import com.fumbbl.ffb.util.bb2025.TurnActionLimitService;
  * @author Kalimar
  */
 @RulesCollection(RulesCollection.Rules.BB2025)
-public class StepInitBlocking extends AbstractStep {
+public class StepInitBlocking extends AbstractPlayerActionStep {
 
 	private String fGotoLabelOnEnd;
 	private String fBlockDefenderId;
@@ -64,10 +56,6 @@ public class StepInitBlocking extends AbstractStep {
 	private boolean fEndTurn;
 	private boolean fEndPlayerAction;
 	private boolean askForBlockKind, publishDefender;
-	private final TurnActionLimitService turnActionLimitService = new TurnActionLimitService();
-	private final PlayerActionChangeService playerActionChangeService = new PlayerActionChangeService();
-	private final OfferedSkillService offeredSkillService = new OfferedSkillService();
-	private final BlockTargetService blockTargetService = new BlockTargetService();
 
 	public StepInitBlocking(GameState pGameState) {
 		super(pGameState);
@@ -146,9 +134,9 @@ public class StepInitBlocking extends AbstractStep {
 				case CLIENT_BLOCK:
 					ClientCommandBlock blockCommand = (ClientCommandBlock) pReceivedCommand.getCommand();
 					// a block kind selection (Ball & Chain) is for the player that has been hit, who may not be the blitz target
-					if (new BlockCommandValidator().isValid(getGameState(), blockCommand)
+					if (blockCommandValidator.isValid(getGameState(), blockCommand)
 						&& (isBlockKindSelection(blockCommand.getDefenderId())
-						|| new BlitzTargetValidator().isValid(getGameState(), blockCommand))) {
+						|| blitzTargetValidator.isValid(getGameState(), blockCommand))) {
 						if (!blockTargetService.canUseAttack(game, blockCommand)
 							|| (!isBlockKindSelection(blockCommand.getDefenderId())
 							&& !blockTargetService.isValidTarget(game, blockCommand.getDefenderId()))) {
@@ -186,7 +174,7 @@ public class StepInitBlocking extends AbstractStep {
 					}
 					break;
 				case CLIENT_END_TURN:
-					if (new EndTurnCommandValidator().isValid(getGameState(), pReceivedCommand)) {
+					if (endTurnCommandValidator.isValid(getGameState(), pReceivedCommand)) {
 						fEndTurn = true;
 						commandStatus = StepCommandStatus.EXECUTE_STEP;
 					}
@@ -230,10 +218,6 @@ public class StepInitBlocking extends AbstractStep {
 		}
 		String targetId = targetSelectionState.getSelectedPlayerId();
 		return isBlockKindSelection(targetId) || blockTargetService.isValidTarget(game, targetId);
-	}
-
-	private void reject(ReceivedCommand receivedCommand, String reason) {
-		new RejectedCommandLogger().log(this, receivedCommand, reason);
 	}
 
 	private void executeStep() {

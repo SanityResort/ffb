@@ -43,7 +43,6 @@ import com.fumbbl.ffb.server.step.StepId;
 import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.StepParameterSet;
-import com.fumbbl.ffb.server.util.OfferedSkillService;
 import com.fumbbl.ffb.server.util.ReRollRequest;
 import com.fumbbl.ffb.server.util.UtilServerReRoll;
 import com.fumbbl.ffb.server.util.bb2025.PickupModifierSelectionService;
@@ -151,7 +150,6 @@ public class StepPickUp extends AbstractStepWithReRoll {
 					ClientCommandReRollModifierChoice command = (ClientCommandReRollModifierChoice) pReceivedCommand.getCommand();
 					Game game = getGameState().getGame();
 					Player<?> player = pickupPlayer();
-					OfferedSkillService offeredSkillService = new OfferedSkillService();
 					if (!awaitingRescue || secureTheBall || player == null
 						|| command.getReRolledAction() != ReRolledActions.PICK_UP
 						|| !player.getId().equals(command.getPlayerId())
