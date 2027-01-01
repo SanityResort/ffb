@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.client.dialog;
 
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.StatusType;
 import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.dialog.DialogId;
@@ -18,7 +17,7 @@ public class DialogSelectWeatherHandler extends DialogHandler {
 		Game game = getClient().getGame();
 
 		DialogSelectWeatherParameter parameter = (DialogSelectWeatherParameter) game.getDialogParameter();
-		if ((ClientMode.PLAYER == getClient().getMode()) && game.isHomePlaying()) {
+		if (getClient().getMode().isPlaying() && game.isHomePlaying()) {
 			setDialog(new DialogSelectWeather(getClient(), parameter.getOptions()));
 			getDialog().showDialog(this);
 

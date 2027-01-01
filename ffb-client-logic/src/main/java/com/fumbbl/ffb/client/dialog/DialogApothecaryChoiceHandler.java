@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.client.dialog;
 
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.StatusType;
 import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.dialog.DialogApothecaryChoiceParameter;
@@ -29,7 +28,7 @@ public class DialogApothecaryChoiceHandler extends DialogHandler {
 
 			Player<?> player = game.getPlayerById(fDialogParameter.getPlayerId());
 
-			if ((ClientMode.PLAYER == getClient().getMode()) && getClient().getGame().getTeamHome().hasPlayer(player)) {
+			if (getClient().getMode().isPlaying() && getClient().getGame().getTeamHome().hasPlayer(player)) {
 				setDialog(new DialogApothecaryChoice(getClient(), fDialogParameter));
 				getDialog().showDialog(this);
 

@@ -40,6 +40,8 @@ public class ServerCommandHandlerSocketClosed extends ServerCommandHandler {
 		if (getServer().getReplaySessionManager().has(pReceivedCommand.getSession())) {
 			return closeReplaySession(pReceivedCommand);
 		} else {
+			// the coach might have been authenticated without joining a shared replay
+			getServer().getReplaySessionManager().removeSession(pReceivedCommand.getSession());
 			return closeGameSession(pReceivedCommand);
 		}
 	}

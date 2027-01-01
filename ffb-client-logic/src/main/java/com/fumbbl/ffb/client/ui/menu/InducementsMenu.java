@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.client.ui.menu;
 
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.IIconProperty;
 import com.fumbbl.ffb.PlayerType;
 import com.fumbbl.ffb.client.DimensionProvider;
@@ -232,7 +231,7 @@ public class InducementsMenu extends FfbMenu {
 			cardTypeText.append(" (");
 			cardTypeText.append((available > 0) ? available : "None");
 			cardTypeText.append(" available)");
-			if (pInducementSet.getTurnData().isHomeData() && (client.getMode() == ClientMode.PLAYER)) {
+			if (pInducementSet.getTurnData().isHomeData() && client.getMode().isPlaying()) {
 				JMenu cardMenu = new JMenu(dimensionProvider, cardTypeText.toString());
 				pInducementMenu.add(cardMenu);
 				ImageIcon cardIcon = new ImageIcon(

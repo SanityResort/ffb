@@ -62,6 +62,7 @@ public class GameState implements IModelChangeObserver, IJsonSerializable {
 	private final StepStack fStepStack;
 	private final Set<String> zappedPlayerIds = new HashSet<>();
 	private int kickingSwarmers;
+	private boolean doOver;
 	private final Map<String, String> gameplaySettingsHome = new HashMap<>();
 	private final Map<String, String> gameplaySettingsAway = new HashMap<>();
 
@@ -296,6 +297,17 @@ public class GameState implements IModelChangeObserver, IJsonSerializable {
 		return (home ? gameplaySettingsHome : gameplaySettingsAway).get(setting.getKey());
 	}
 
+	/**
+	 * @return true if the game was created from a replay, so the coaches are not necessarily the owners of the teams
+	 */
+	public boolean isDoOver() {
+		return doOver;
+	}
+
+	public void setDoOver(boolean doOver) {
+		this.doOver = doOver;
+	}
+
 	public StepFactory getStepFactory() {
 		return stepFactory;
 	}
@@ -443,6 +455,9 @@ public class GameState implements IModelChangeObserver, IJsonSerializable {
 		}
 
 		IServerJsonOption.ACTIVE_EFFECTS.addTo(jsonObject, activeEffects.toJsonValue());
+		if (doOver) {
+			IServerJsonOption.DO_OVER.addTo(jsonObject, true);
+		}
 
 		return jsonObject;
 	}
@@ -513,6 +528,9 @@ public class GameState implements IModelChangeObserver, IJsonSerializable {
 			activeEffects =
 				new ActiveEffects().initFrom(source, IServerJsonOption.ACTIVE_EFFECTS.getFrom(source, jsonObject));
 		}
+
+		doOver = IServerJsonOption.DO_OVER.isDefinedIn(jsonObject)
+			&& IServerJsonOption.DO_OVER.getFrom(source, jsonObject);
 
 		return this;
 	}

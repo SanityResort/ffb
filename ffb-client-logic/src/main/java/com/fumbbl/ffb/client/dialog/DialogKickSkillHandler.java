@@ -2,7 +2,6 @@ package com.fumbbl.ffb.client.dialog;
 
 import java.awt.Color;
 
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.marking.FieldMarker;
 import com.fumbbl.ffb.StatusType;
@@ -43,7 +42,7 @@ public class DialogKickSkillHandler extends DialogHandler {
 
 			Skill skillReduceKickDistance = player.getSkillWithProperty(NamedProperties.canReduceKickDistance);
 
-			if ((ClientMode.PLAYER == getClient().getMode()) && game.getTeamHome().hasPlayer(player)
+			if (getClient().getMode().isPlaying() && game.getTeamHome().hasPlayer(player)
 					&& skillReduceKickDistance != null) {
 
 				userInterface.getFieldComponent().getLayerRangeRuler().markCoordinates(new FieldCoordinate[] {

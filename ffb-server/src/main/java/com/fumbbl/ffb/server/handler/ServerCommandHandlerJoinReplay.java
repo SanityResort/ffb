@@ -93,7 +93,7 @@ public class ServerCommandHandlerJoinReplay extends ServerCommandHandler {
 
 			ReplayState replayState = replayCache.replayState(replayName);
 			if (replayState == null) {
-				replayState = new ReplayState(replayName);
+				replayState = new ReplayState(replayName, clientCommandJoinReplay.getGameId());
 				replayCache.add(replayState);
 				communication.sendToReplaySession(session, new ServerCommandReplayControl(coach));
 			} else {

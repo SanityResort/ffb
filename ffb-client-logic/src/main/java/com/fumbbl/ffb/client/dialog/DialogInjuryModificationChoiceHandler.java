@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.client.dialog;
 
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.SoundId;
 import com.fumbbl.ffb.StatusType;
 import com.fumbbl.ffb.client.FantasyFootballClient;
@@ -27,7 +26,7 @@ public class DialogInjuryModificationChoiceHandler extends DialogHandler {
 		if (dialogParameter == null) {
 			return;
 		}
-		if ((ClientMode.PLAYER == getClient().getMode()) && game.getTeamHome().getId().equals(dialogParameter.getTeamId())) {
+		if (getClient().getMode().isPlaying() && game.getTeamHome().getId().equals(dialogParameter.getTeamId())) {
 			setDialog(new DialogInjuryModificationChoice(getClient(), dialogParameter));
 			getDialog().showDialog(this);
 			if (!game.isHomePlaying()) {

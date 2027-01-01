@@ -118,7 +118,9 @@ public class GameTitle {
 		StringBuilder title = new StringBuilder();
 		title.append("FantasyFootball");
 		if (StringTool.isProvided(getHomeCoach()) && StringTool.isProvided(getAwayCoach())) {
-			if (isTesting()) {
+			if (ClientMode.DO_OVER == getClientMode()) {
+				title.append(" Do Over ");
+			} else if (isTesting()) {
 				title.append(" test ");
 			} else {
 				if (ClientMode.PLAYER == getClientMode()) {

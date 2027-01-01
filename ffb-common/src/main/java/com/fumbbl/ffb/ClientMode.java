@@ -5,7 +5,9 @@ package com.fumbbl.ffb;
  */
 public enum ClientMode implements INamedObject {
 
-	PLAYER("player", "-player"), SPECTATOR("spectator", "-spectator"), REPLAY("replay", "-replay");
+	PLAYER("player", "-player"), SPECTATOR("spectator", "-spectator"), REPLAY("replay", "-replay"),
+	/** playing a test game that was created from a replay, cannot be requested on the command line */
+	DO_OVER("doOver", null);
 
 	private final String fName;
 	private final String fArgument;
@@ -21,6 +23,13 @@ public enum ClientMode implements INamedObject {
 
 	public String getArgument() {
 		return fArgument;
+	}
+
+	/**
+	 * @return true if the coach controls a team in a running game
+	 */
+	public boolean isPlaying() {
+		return this == PLAYER || this == DO_OVER;
 	}
 
 }

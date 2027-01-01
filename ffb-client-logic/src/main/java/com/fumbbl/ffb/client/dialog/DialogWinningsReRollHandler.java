@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.client.dialog;
 
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.ReRollSource;
 import com.fumbbl.ffb.ReRollSources;
 import com.fumbbl.ffb.ReRolledActions;
@@ -31,7 +30,7 @@ public class DialogWinningsReRollHandler extends DialogHandler {
 			Team team = game.getTeamHome().getId().equals(dialogParameter.getTeamId()) ? game.getTeamHome()
 					: game.getTeamAway();
 
-			if ((ClientMode.PLAYER == getClient().getMode()) && (game.getTeamHome() == team)) {
+			if (getClient().getMode().isPlaying() && (game.getTeamHome() == team)) {
 				setDialog(new DialogWinningsReRoll(getClient(), dialogParameter.getOldRoll()));
 				getDialog().showDialog(this);
 

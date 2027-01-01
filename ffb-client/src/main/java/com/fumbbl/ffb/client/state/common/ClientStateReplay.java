@@ -266,6 +266,11 @@ public class ClientStateReplay extends ClientStateAwt<ReplayLogicModule> impleme
 		}
 
 		@Override
+		public void doOverUnavailable(ServerStatus status) {
+			clientStateReplay.getClient().getUserInterface().getChat().append(TextStyle.SPECTATOR, status.getMessage());
+		}
+
+		@Override
 		public void controlChanged(String controllingCoach) {
 			clientStateReplay.setControllingCoach(controllingCoach);
 		}

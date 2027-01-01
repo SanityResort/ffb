@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.client.dialog;
 
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.FactoryType;
 import com.fumbbl.ffb.SoundId;
 import com.fumbbl.ffb.StatusType;
@@ -39,7 +38,7 @@ public class DialogInterceptionHandler extends DialogHandler {
 		DialogInterceptionParameter dialogParameter = (DialogInterceptionParameter) game.getDialogParameter();
 		Player<?> thrower = game.getPlayerById(dialogParameter.getThrowerId());
 
-		if ((ClientMode.PLAYER != getClient().getMode()) || game.getTeamHome().hasPlayer(thrower)) {
+		if (!getClient().getMode().isPlaying() || game.getTeamHome().hasPlayer(thrower)) {
 			Wording wording = ((AgilityMechanic) game.getFactory(FactoryType.Factory.MECHANIC).forName(Mechanic.Type.AGILITY.name())).interceptionWording(false);
 
 			showStatus(wording.getNoun(), "Waiting for coach to choose an " + wording.getPlayerCharacterization() + ".", StatusType.WAITING);

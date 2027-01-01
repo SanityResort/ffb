@@ -15,6 +15,11 @@ import java.util.Set;
  */
 public class SessionManager {
 
+	/**
+	 * Marks sessions of coaches that took part in a replay without logging in.
+	 */
+	public static final String PROPERTY_UNVERIFIED = "UNVERIFIED";
+
 	private final Map<Long, Set<Session>> fSessionsByGameId;
 	private final Map<Session, JoinedClient> fClientBySession;
 	private final Map<Session, Long> fLastPingBySession;
@@ -58,6 +63,14 @@ public class SessionManager {
 	public synchronized boolean hasEditPrivilege(Session pSession) {
 		JoinedClient client = fClientBySession.get(pSession);
 		return client != null && client.hasProperty("STATE_EDIT");
+	}
+
+	/**
+	 * @return false if the coach name of the session has not been checked, so nothing may be stored for that coach
+	 */
+	public synchronized boolean isSessionVerified(Session pSession) {
+		JoinedClient client = fClientBySession.get(pSession);
+		return client != null && !client.hasProperty(PROPERTY_UNVERIFIED);
 	}
 
 	private static class JoinedClient {

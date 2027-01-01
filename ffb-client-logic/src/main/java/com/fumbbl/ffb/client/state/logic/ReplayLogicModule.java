@@ -141,6 +141,8 @@ public class ReplayLogicModule extends LogicModule {
 					if (ServerStatus.REPLAY_UNAVAILABLE == statusCommand.getServerStatus()) {
 						callbacks.replayUnavailable(statusCommand.getServerStatus());
 						client.getCommunication().sendCloseSession();
+					} else if (ServerStatus.DO_OVER_UNAVAILABLE == statusCommand.getServerStatus()) {
+						callbacks.doOverUnavailable(statusCommand.getServerStatus());
 					} else {
 						startLoadingReplay(client.getReplayer(), client.getParameters());
 					}
@@ -227,6 +229,21 @@ public class ReplayLogicModule extends LogicModule {
 		throw new UnsupportedOperationException("actionContext for acting player is not supported in replay context");
 	}
 
+	/**
+	 * Has to be called when the replay is terminated without closing the client, so replays can be loaded again.
+	 */
+	public void replayTerminated() {
+		fReplayList = null;
+		replayerInitialized = false;
+		markingAffectingCommands.clear();
+		client.getOverlays().stream().filter(overlay -> overlay instanceof OnlineAware)
+			.map(overlay -> (OnlineAware) overlay)
+			.forEach(overlay -> overlay.setOnline(false));
+		client.getOverlays().stream().filter(overlay -> overlay instanceof ControlAware)
+			.map(overlay -> (ControlAware) overlay)
+			.forEach(overlay -> overlay.setControl(false));
+	}
+
 	public boolean isOnline() {
 		return client.getReplayer().isOnline();
 	}
@@ -281,6 +298,11 @@ public class ReplayLogicModule extends LogicModule {
 		 * Called if the replay was not found on server side, connection will be closed
 		 */
 		void replayUnavailable(ServerStatus status);
+
+		/**
+		 * Called if the server could not turn the replay into a game, the replay itself is not affected
+		 */
+		void doOverUnavailable(ServerStatus status);
 
 		/**
 		 * Called when the control state of the client changes

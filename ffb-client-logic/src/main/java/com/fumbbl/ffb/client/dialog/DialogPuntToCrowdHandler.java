@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.client.dialog;
 
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.dialog.DialogPuntToCrowdParameter;
 import com.fumbbl.ffb.model.Game;
@@ -18,7 +17,7 @@ public class DialogPuntToCrowdHandler extends DialogHandler {
 		DialogPuntToCrowdParameter dialogParameter = (DialogPuntToCrowdParameter) game.getDialogParameter();
 		if (dialogParameter != null) {
 
-			if ((ClientMode.PLAYER == getClient().getMode()) && game.isHomePlaying()) {
+			if (getClient().getMode().isPlaying() && game.isHomePlaying()) {
 
 				setDialog(new DialogPuntToCrowd(getClient()));
 

@@ -224,7 +224,7 @@ public class FieldLayerTackleZones extends FieldLayer {
 
 	private String getCurrentTackleZoneSetting() {
 		ClientMode mode = getClient().getMode();
-		if (mode == ClientMode.PLAYER) {
+		if (mode.isPlaying()) {
 			return getClient().getProperty(CommonProperty.SETTING_TACKLEZONES_PLAYER_MODE);
 		} else {
 			return getClient().getProperty(CommonProperty.SETTING_TACKLEZONES_SPECTATOR_MODE);
@@ -234,7 +234,7 @@ public class FieldLayerTackleZones extends FieldLayer {
 	private boolean isTzDisabled() {
 		return (
 			!UtilGameOption.isOptionEnabled(getClient().getGame(), GameOptionId.ENABLE_TACKLEZONE_OVERLAYS)
-				&& getClient().getMode() == ClientMode.PLAYER
+				&& getClient().getMode().isPlaying()
 		) || IClientPropertyValue.SETTING_TACKLEZONES_NONE.equals(getCurrentTackleZoneSetting());
 	}
 

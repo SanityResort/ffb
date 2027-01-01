@@ -50,6 +50,8 @@ public class ServerCommandHandlerFactory {
 		register(new ServerCommandHandlerSketchSetColor(server));
 		register(new ServerCommandHandlerSketchSetLabel(server));
 		register(new ServerCommandHandlerSetPreventSketching(server));
+		register(new ServerCommandHandlerDoOver(server));
+		register(new ServerCommandHandlerDoOverLoaded(server));
 	}
 
 	public void handleCommand(ReceivedCommand receivedCommand) {

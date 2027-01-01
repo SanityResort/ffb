@@ -1,7 +1,6 @@
 package com.fumbbl.ffb.client.dialog;
 
 import com.fumbbl.ffb.BoxType;
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.client.ui.SideBarComponent;
 import com.fumbbl.ffb.dialog.DialogSetupErrorParameter;
@@ -21,7 +20,7 @@ public class DialogSetupErrorHandler extends DialogHandler {
 		Game game = getClient().getGame();
 		DialogSetupErrorParameter dialogSetupErrorParameter = (DialogSetupErrorParameter) game.getDialogParameter();
 		if ((dialogSetupErrorParameter != null) && game.getTeamHome().getId().equals(dialogSetupErrorParameter.getTeamId())
-				&& (ClientMode.PLAYER == getClient().getMode())) {
+				&& getClient().getMode().isPlaying()) {
 			SideBarComponent sideBarHome = getClient().getUserInterface().getSideBarHome();
 			sideBarHome.openBox(BoxType.RESERVES);
 			setDialog(new DialogSetupError(getClient(), dialogSetupErrorParameter.getSetupErrors()));

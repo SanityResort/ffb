@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.client.layer;
 
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.DiceDecoration;
 import com.fumbbl.ffb.Direction;
 import com.fumbbl.ffb.FieldCoordinate;
@@ -151,7 +150,7 @@ public class FieldLayerOverPlayers extends FieldLayer {
 
 	private void drawMoveSquare(MoveSquare pMoveSquare, boolean pClearBeforeDraw) {
 
-		if ((pMoveSquare != null) && (ClientMode.PLAYER == getClient().getMode())
+		if ((pMoveSquare != null) && getClient().getMode().isPlaying()
 				&& getClient().getGame().isHomePlaying()) {
 
 			if (pClearBeforeDraw) {

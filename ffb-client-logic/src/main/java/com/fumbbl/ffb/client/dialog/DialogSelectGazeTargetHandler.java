@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.client.dialog;
 
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.CommonProperty;
 import com.fumbbl.ffb.IClientPropertyValue;
 import com.fumbbl.ffb.IIconProperty;
@@ -18,7 +17,7 @@ public class DialogSelectGazeTargetHandler extends DialogHandler {
 
 		Game game = getClient().getGame();
 
-		if ((ClientMode.PLAYER == getClient().getMode()) && game.isHomePlaying()) {
+		if (getClient().getMode().isPlaying() && game.isHomePlaying()) {
 			setDialog(new DialogSelectTarget(getClient(), "Select Gaze target",
 				new String[]{"Select the player you intend to gaze or active player again to cancel.", "The action can only be cancelled as long as no dice have been rolled."},
 				IIconProperty.ACTION_GAZE, DialogId.SELECT_GAZE_TARGET, CommonProperty.SETTING_GAZE_TARGET_PANEL, IClientPropertyValue.SETTING_GAZE_TARGET_PANEL_OFF));

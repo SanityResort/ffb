@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.client.dialog;
 
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.FactoryType;
 import com.fumbbl.ffb.ReRollSource;
 import com.fumbbl.ffb.ReRollSources;
@@ -34,7 +33,7 @@ public class DialogReRollBlockForTargetsPropertiesHandler extends AbstractReRoll
 
 			Player<?> player = game.getPlayerById(dialogParameter.getPlayerId());
 
-			if ((ClientMode.PLAYER == getClient().getMode()) && game.getTeamHome().hasPlayer(player)) {
+			if (getClient().getMode().isPlaying() && game.getTeamHome().hasPlayer(player)) {
 
 				ReRolledActionFactory actionFactory = game.getFactory(FactoryType.Factory.RE_ROLLED_ACTION);
 				ReRollSourceFactory sourceFactory = game.getFactory(FactoryType.Factory.RE_ROLL_SOURCE);

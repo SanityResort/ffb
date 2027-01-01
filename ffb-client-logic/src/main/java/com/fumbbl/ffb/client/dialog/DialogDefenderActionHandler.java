@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.client.dialog;
 
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.PlayerAction;
 import com.fumbbl.ffb.StatusType;
 import com.fumbbl.ffb.client.FantasyFootballClient;
@@ -45,7 +44,7 @@ public class DialogDefenderActionHandler extends DialogHandler {
 		}
 
 		Team team = game.getTeamHome().hasPlayer(defender) ? game.getTeamHome() : game.getTeamAway();
-		if ((ClientMode.PLAYER != getClient().getMode()) || (team != game.getTeamHome())) {
+		if (!getClient().getMode().isPlaying() || (team != game.getTeamHome())) {
 			String message = "Waiting for coach to " +
 				sDescriptionByAction.get(game.getDefenderAction()) + ".";
 			showStatus(sTitleByAction.get(game.getDefenderAction()), message, StatusType.WAITING);

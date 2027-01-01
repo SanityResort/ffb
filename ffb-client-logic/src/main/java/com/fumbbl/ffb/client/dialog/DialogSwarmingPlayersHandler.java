@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.client.dialog;
 
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.IIconProperty;
 import com.fumbbl.ffb.StatusType;
 import com.fumbbl.ffb.client.FantasyFootballClient;
@@ -25,7 +24,7 @@ public class DialogSwarmingPlayersHandler extends DialogHandler {
 
 		int amount = ((DialogSwarmingPlayersParameter) game.getDialogParameter()).getAmount();
 
-		if ((ClientMode.PLAYER == getClient().getMode()) && game.isHomePlaying()) {
+		if (getClient().getMode().isPlaying() && game.isHomePlaying()) {
 			List<String> messages = new ArrayList<>();
 			if (((DialogSwarmingPlayersParameter) game.getDialogParameter()).isRestrictPlacement()) {
 				messages.add("You may place up to " + amount + " players with the Swarming skill in your half.");

@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.client.dialog;
 
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.dialog.DialogPenaltyShootoutParameter;
 import com.fumbbl.ffb.model.Game;
@@ -25,13 +24,13 @@ public class DialogPenaltyShootoutHandler extends DialogHandler {
 
 	public void dialogClosed(IDialog pDialog) {
 		hideDialog();
-		if (ClientMode.PLAYER.equals(getClient().getMode())) {
+		if (getClient().getMode().isPlaying()) {
 			getClient().getCommunication().sendConfirm();
 		}
 	}
 
 	@Override
 	public boolean preventsExit() {
-		return getDialog() != null && getDialog().isVisible() && ClientMode.PLAYER.equals(getClient().getMode());
+		return getDialog() != null && getDialog().isVisible() && getClient().getMode().isPlaying();
 	}
 }

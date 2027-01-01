@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.client.dialog;
 
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.SpecialEffect;
 import com.fumbbl.ffb.StatusType;
 import com.fumbbl.ffb.client.FantasyFootballClient;
@@ -23,7 +22,7 @@ public class DialogWizardSpellHandler extends DialogHandler {
 		Game game = getClient().getGame();
 
 		DialogWizardSpellParameter parameter = (DialogWizardSpellParameter) game.getDialogParameter();
-		if ((ClientMode.PLAYER == getClient().getMode()) && game.getTeamHome().getId().equals(parameter.getTeamId())) {
+		if (getClient().getMode().isPlaying() && game.getTeamHome().getId().equals(parameter.getTeamId())) {
 			setDialog(new DialogWizardSpell(getClient(), parameter.getTeamId()));
 			getDialog().showDialog(this);
 

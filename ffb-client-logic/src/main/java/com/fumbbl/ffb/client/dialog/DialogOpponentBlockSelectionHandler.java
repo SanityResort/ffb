@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.client.dialog;
 
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.SoundId;
 import com.fumbbl.ffb.StatusType;
 import com.fumbbl.ffb.client.ClientData;
@@ -26,7 +25,7 @@ public class DialogOpponentBlockSelectionHandler extends DialogHandler {
 			Team team = game.getTeamById(dialogParameter.getTeamId());
 			ClientData clientData = getClient().getClientData();
 
-			if ((ClientMode.PLAYER == getClient().getMode()) && game.getTeamHome() == team) {
+			if (getClient().getMode().isPlaying() && game.getTeamHome() == team) {
 				clientData.clearBlockDiceResult();
 
 				setDialog(new DialogOpponentBlockSelection(getClient(), dialogParameter));

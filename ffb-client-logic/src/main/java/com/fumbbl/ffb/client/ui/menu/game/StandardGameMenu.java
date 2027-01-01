@@ -81,7 +81,7 @@ public class StandardGameMenu extends GameModeMenu {
             ((GameOptionBoolean) client.getGame().getOptions().getOptionWithDefault(GameOptionId.ALLOW_CONCESSIONS)).isEnabled();
 
         gameConcessionMenuItem.setEnabled(allowConcessions && gameStarted &&
-            client.getGame().isHomePlaying() && (ClientMode.PLAYER == client.getMode()) &&
+            client.getGame().isHomePlaying() && client.getMode().isPlaying() &&
             client.getGame().isConcessionPossible());
     }
 }

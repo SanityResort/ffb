@@ -582,6 +582,10 @@ public class ClientCommunication implements Runnable, INetCommandHandler {
 		send(new ClientCommandTransferReplayControl(coach));
 	}
 
+	public void sendDoOver(int position, String homeCoach, String awayCoach) {
+		send(new ClientCommandDoOver(position, homeCoach, awayCoach));
+	}
+
 	public void sendPreventFromSketching(String coach, boolean prevent) {
 		send(new ClientCommandSetPreventSketching(coach, prevent));
 	}

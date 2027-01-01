@@ -1,7 +1,6 @@
 package com.fumbbl.ffb.client.dialog;
 
 import com.fumbbl.ffb.ApothecaryType;
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.PlayerState;
 import com.fumbbl.ffb.SeriousInjury;
 import com.fumbbl.ffb.StatusType;
@@ -30,7 +29,7 @@ public class DialogUseApothecariesHandler extends DialogHandler {
 		DialogUseApothecariesParameter dialogParameter = (DialogUseApothecariesParameter) game.getDialogParameter();
 		if (dialogParameter != null) {
 
-			if ((ClientMode.PLAYER == getClient().getMode())
+			if (getClient().getMode().isPlaying()
 				&& game.getTeamHome().getId().equals(dialogParameter.getTeamId())) {
 
 				if (dialogParameter.getInjuryDescriptions().size() == 1) {

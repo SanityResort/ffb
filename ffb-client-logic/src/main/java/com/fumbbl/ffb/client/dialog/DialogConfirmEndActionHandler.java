@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.client.dialog;
 
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.dialog.DialogConfirmEndActionParameter;
 import com.fumbbl.ffb.model.Game;
@@ -18,7 +17,7 @@ public class DialogConfirmEndActionHandler extends DialogHandler {
 		DialogConfirmEndActionParameter dialogParameter = (DialogConfirmEndActionParameter) game.getDialogParameter();
 		if (dialogParameter != null) {
 
-			if ((ClientMode.PLAYER == getClient().getMode())
+			if (getClient().getMode().isPlaying()
 				&& game.getTeamHome().getId().equals(dialogParameter.getTeamId())) {
 
 				setDialog(new DialogConfirmEndAction(getClient(), dialogParameter.getPlayerAction()));

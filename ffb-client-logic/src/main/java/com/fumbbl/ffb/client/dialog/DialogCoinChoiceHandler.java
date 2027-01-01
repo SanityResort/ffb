@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.client.dialog;
 
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.StatusType;
 import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.dialog.DialogId;
@@ -18,7 +17,7 @@ public class DialogCoinChoiceHandler extends DialogHandler {
 
 	public void showDialog() {
 		Game game = getClient().getGame();
-		if ((ClientMode.PLAYER == getClient().getMode()) && game.isHomePlaying()) {
+		if (getClient().getMode().isPlaying() && game.isHomePlaying()) {
 			setDialog(new DialogCoinChoice(getClient()));
 			getDialog().showDialog(this);
 		} else {

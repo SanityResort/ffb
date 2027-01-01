@@ -307,5 +307,6 @@ public interface IServerJsonOption extends IJsonOption {
     JsonObjectOption INJURY_CONTEXT = new JsonObjectOption("injuryContext");
     JsonIntOption PENDING_EDGE = new JsonIntOption("pendingEdge");
     JsonIntOption SINGLE_ARMOUR_RE_ROLL = new JsonIntOption("singleArmourReRoll");
+    JsonBooleanOption DO_OVER = new JsonBooleanOption("doOver");
 
 }

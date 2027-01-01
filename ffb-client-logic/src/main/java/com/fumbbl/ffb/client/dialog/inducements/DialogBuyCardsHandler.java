@@ -3,7 +3,6 @@ package com.fumbbl.ffb.client.dialog.inducements;
 import java.util.HashSet;
 import java.util.Set;
 
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.StatusType;
 import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.client.dialog.DialogHandler;
@@ -27,7 +26,7 @@ public class DialogBuyCardsHandler extends DialogHandler {
 		Game game = getClient().getGame();
 		DialogBuyCardsParameter dialogParameter = (DialogBuyCardsParameter) game.getDialogParameter();
 		if (dialogParameter != null) {
-			if ((ClientMode.PLAYER == getClient().getMode())
+			if (getClient().getMode().isPlaying()
 					&& (game.getTeamHome().getId().equals(dialogParameter.getTeamId()))) {
 				setDialog(new DialogBuyCards(getClient(), dialogParameter));
 				getDialog().showDialog(this);

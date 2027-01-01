@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.client.layer;
 
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.client.*;
 import com.fumbbl.ffb.client.ui.GraphicsEnhancer;
@@ -31,7 +30,7 @@ public class FieldLayerMarker extends FieldLayer {
 	}
 
 	public void drawFieldMarker(FieldMarker pFieldMarker) {
-		drawFieldMarker(pFieldMarker, getClient().getParameters().getMode() == ClientMode.PLAYER);
+		drawFieldMarker(pFieldMarker, getClient().getParameters().getMode().isPlaying() || getClient().getMode().isPlaying());
 	}
 
 	public void drawFieldMarker(FieldMarker pFieldMarker, boolean draw) {
@@ -62,7 +61,7 @@ public class FieldLayerMarker extends FieldLayer {
 	}
 
 	public void removeFieldMarker(FieldMarker pFieldMarker) {
-		removeFieldMarker(pFieldMarker, ClientMode.PLAYER == getClient().getMode());
+		removeFieldMarker(pFieldMarker, getClient().getMode().isPlaying());
 	}
 
 	public void removeFieldMarker(FieldMarker pFieldMarker, boolean forceRemove) {

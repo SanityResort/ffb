@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.client.handler;
 
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.TurnMode;
 import com.fumbbl.ffb.client.ClientData;
@@ -87,7 +86,7 @@ public class ClientCommandHandlerModelSync extends ClientCommandHandler implemen
 
 		previousActingPlayer = game.getActingPlayer().getPlayer();
 		ModelChangeList modelChangeList = fSyncCommand.getModelChanges();
-		modelChangeList.applyTo(game, ClientMode.PLAYER == getClient().getMode() ? Collections.emptySet() : IGNORE_PLAYER_MARKER);
+		modelChangeList.applyTo(game, getClient().getMode().isPlaying() ? Collections.emptySet() : IGNORE_PLAYER_MARKER);
 
 		UserInterface userInterface = getClient().getUserInterface();
 

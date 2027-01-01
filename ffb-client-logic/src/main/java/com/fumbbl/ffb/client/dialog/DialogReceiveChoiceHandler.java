@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.client.dialog;
 
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.StatusType;
 import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.dialog.DialogId;
@@ -25,7 +24,7 @@ public class DialogReceiveChoiceHandler extends DialogHandler {
 
 		if (dialogReceiveChoiceParameter != null) {
 
-			if ((ClientMode.PLAYER == getClient().getMode())
+			if (getClient().getMode().isPlaying()
 					&& game.getTeamHome().getId().equals(dialogReceiveChoiceParameter.getChoosingTeamId())) {
 				setDialog(new DialogReceiveChoice(getClient()));
 				getDialog().showDialog(this);

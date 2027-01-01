@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.client.dialog;
 
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.client.FantasyFootballClient;
 
 /**
@@ -16,7 +15,7 @@ public class DialogGameStatisticsHandler extends DialogHandler {
 	}
 
 	public void showDialog() {
-		if (ClientMode.PLAYER == getClient().getMode()) {
+		if (getClient().getMode().isPlaying()) {
 			setDialog(new DialogGameStatistics(getClient()));
 			getDialog().showDialog(this);
 		}

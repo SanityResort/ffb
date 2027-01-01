@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.client.util;
 
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.PlayerState;
 import com.fumbbl.ffb.client.*;
@@ -82,7 +81,7 @@ public class UtilClientPlayerDrag {
 		UserInterface userInterface = pClient.getUserInterface();
 		Player<?> player = game.getFieldModel().getPlayer(pCoordinate);
 		PlayerState playerState = game.getFieldModel().getPlayerState(player);
-		boolean initDragAllowed = ((ClientMode.PLAYER == pClient.getMode()) && (player != null)
+		boolean initDragAllowed = (pClient.getMode().isPlaying() && (player != null)
 				&& game.getTeamHome().hasPlayer(player) && pClient.getClientState().isInitDragAllowed(pCoordinate));
 		if (initDragAllowed) {
 			if (pBoxMode) {

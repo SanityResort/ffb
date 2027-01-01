@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.client.dialog;
 
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.StatusType;
 import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.dialog.DialogId;
@@ -24,7 +23,7 @@ public class DialogPettyCashHandler extends DialogHandler {
 
 		if (dialogPettyCashParameter != null) {
 
-			if ((ClientMode.PLAYER == getClient().getMode())
+			if (getClient().getMode().isPlaying()
 					&& dialogPettyCashParameter.getTeamId().equals(game.getTeamHome().getId())) {
 				setDialog(new DialogPettyCash(getClient(), dialogPettyCashParameter.getTeamValue(),
 						dialogPettyCashParameter.getTreasury(), dialogPettyCashParameter.getOpponentTeamValue()));

@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.client.dialog;
 
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.IIconProperty;
 import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.client.StyleProvider;
@@ -40,7 +39,7 @@ public class DialogPenaltyShootout extends Dialog implements ActionListener {
 		this.parameter = parameter;
 		this.handler = handler;
 
-		closeButton = new JButton(dimensionProvider(), ClientMode.PLAYER.equals(pClient.getMode()) ? "Proceed to MVPs and upload" : "Close");
+		closeButton = new JButton(dimensionProvider(), pClient.getMode().isPlaying() ? "Proceed to MVPs and upload" : "Close");
 		closeButton.setAlignmentX(CENTER_ALIGNMENT);
 		closeButton.setMargin(new Insets(3, 5, 3, 5));
 		closeButton.addActionListener(this);
@@ -59,7 +58,7 @@ public class DialogPenaltyShootout extends Dialog implements ActionListener {
 		JLabel penaltyShootout = new JLabel(dimensionProvider(), "Penalty Shootout");
 		penaltyShootout.setAlignmentX(CENTER_ALIGNMENT);
 		framedPanel.add(penaltyShootout);
-		if (ClientMode.PLAYER.equals(pClient.getMode())) {
+		if (pClient.getMode().isPlaying()) {
 			JLabel close = new JLabel(dimensionProvider(), "Close to continue");
 			close.setAlignmentX(CENTER_ALIGNMENT);
 			framedPanel.add(close);
@@ -112,7 +111,7 @@ public class DialogPenaltyShootout extends Dialog implements ActionListener {
 
 		pack();
 		setLocationToCenter();
-		if (getClient().getMode() == ClientMode.PLAYER) {
+		if (getClient().getMode().isPlaying()) {
 			handler.playSound(parameter.getHomeWon().get(currentLimit - 1) ? parameter.getWinningSound() : parameter.getLosingSound());
 		}
 		currentLimit++;

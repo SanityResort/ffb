@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.client.dialog;
 
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.FactoryType;
 import com.fumbbl.ffb.ReRollSource;
 import com.fumbbl.ffb.ReRollSources;
@@ -41,7 +40,7 @@ public class DialogBlockRollPropertiesHandler extends AbstractReRollDialogHandle
 
 		if (dialogParameter != null) {
 
-			if ((ClientMode.PLAYER == getClient().getMode())
+			if (getClient().getMode().isPlaying()
 				&& game.getTeamHome().getId().equals(dialogParameter.getChoosingTeamId())) {
 
 				clientData.clearBlockDiceResult();

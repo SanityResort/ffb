@@ -68,7 +68,7 @@ class ServerCommunicationTest {
 		when(server.getCommunication()).thenReturn(communication);
 		when(gameCache.getGameStateById(GAME_ID)).thenReturn(gameState);
 		when(gameState.getId()).thenReturn(GAME_ID);
-		when(replayCache.replayState(REPLAY)).thenReturn(new ReplayState(REPLAY));
+		when(replayCache.replayState(REPLAY)).thenReturn(new ReplayState(REPLAY, 1));
 
 		sessionManager.addSession(homeSession, GAME_ID, "home", ClientMode.PLAYER, true, Collections.emptyList());
 		sessionManager.addSession(awaySession, GAME_ID, "away", ClientMode.PLAYER, false, Collections.emptyList());

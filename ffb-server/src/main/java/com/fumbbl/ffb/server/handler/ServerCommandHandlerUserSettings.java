@@ -36,24 +36,30 @@ public class ServerCommandHandlerUserSettings extends ServerCommandHandler {
 
 		if (coach != null) {
 
-			DbTransaction dbTransaction = new DbTransaction();
-
-			dbTransaction.add(new DbUserSettingsDeleteParameter(coach));
-
-			DbUserSettingsInsertParameterList insertParameters = new DbUserSettingsInsertParameterList();
-			CommonProperty[] settingNames = userSettingsCommand.getSettingNames();
-			for (CommonProperty settingName : settingNames) {
-				insertParameters.addParameter(coach, settingName, userSettingsCommand.getSettingValue(settingName));
+			if (getServer().getSessionManager().isSessionVerified(pReceivedCommand.getSession())) {
+				storeSettings(coach, userSettingsCommand);
 			}
-			dbTransaction.add(insertParameters);
-
-			getServer().getDbUpdater().add(dbTransaction);
 
 			updateGameplaySettings(pReceivedCommand.getSession(), userSettingsCommand);
 		}
 
 		return true;
 
+	}
+
+	private void storeSettings(String coach, ClientCommandUserSettings userSettingsCommand) {
+		DbTransaction dbTransaction = new DbTransaction();
+
+		dbTransaction.add(new DbUserSettingsDeleteParameter(coach));
+
+		DbUserSettingsInsertParameterList insertParameters = new DbUserSettingsInsertParameterList();
+		CommonProperty[] settingNames = userSettingsCommand.getSettingNames();
+		for (CommonProperty settingName : settingNames) {
+			insertParameters.addParameter(coach, settingName, userSettingsCommand.getSettingValue(settingName));
+		}
+		dbTransaction.add(insertParameters);
+
+		getServer().getDbUpdater().add(dbTransaction);
 	}
 
 	private void updateGameplaySettings(Session session, ClientCommandUserSettings userSettingsCommand) {

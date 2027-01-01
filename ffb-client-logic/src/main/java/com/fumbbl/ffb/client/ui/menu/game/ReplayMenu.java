@@ -3,11 +3,16 @@ package com.fumbbl.ffb.client.ui.menu.game;
 import com.fumbbl.ffb.CommonProperty;
 import com.fumbbl.ffb.IClientPropertyValue;
 import com.fumbbl.ffb.IIconProperty;
+import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.client.ClientReplayer;
 import com.fumbbl.ffb.client.Component;
 import com.fumbbl.ffb.client.DimensionProvider;
 import com.fumbbl.ffb.client.FantasyFootballClient;
 import com.fumbbl.ffb.client.LayoutSettings;
 import com.fumbbl.ffb.client.StyleProvider;
+import com.fumbbl.ffb.client.dialog.DialogDoOver;
+import com.fumbbl.ffb.client.dialog.DialogInformation;
+import com.fumbbl.ffb.client.dialog.IDialog;
 import com.fumbbl.ffb.client.net.ClientCommunication;
 import com.fumbbl.ffb.client.overlay.sketch.ClientSketchManager;
 import com.fumbbl.ffb.client.ui.strategies.click.ClickStrategy;
@@ -18,6 +23,7 @@ import com.fumbbl.ffb.client.ui.swing.JRadioButtonMenuItem;
 import com.fumbbl.ffb.model.change.ModelChange;
 import com.fumbbl.ffb.model.change.ModelChangeId;
 import com.fumbbl.ffb.model.sketch.SketchState;
+import com.fumbbl.ffb.replay.DoOverPositionService;
 import com.fumbbl.ffb.util.StringTool;
 
 import javax.swing.ButtonGroup;
@@ -33,6 +39,7 @@ import java.util.Set;
 
 public class ReplayMenu extends GameModeMenu {
 	private JMenu joinedCoachesMenu;
+	private JMenuItem doOverMenuItem;
 	private final Set<JMenuItem> transferMenuItems;
 	private final Set<JRadioButtonMenuItem> sketchAllowedMenuItems;
 	private final Set<JRadioButtonMenuItem> sketchHiddenMenuItems;
@@ -69,6 +76,7 @@ public class ReplayMenu extends GameModeMenu {
 	@Override
 	protected void createSpecificMenuItems() {
 		createJoinedCoachesMenu();
+		createDoOverMenuItem();
 		createCursorMenu();
 		createClickBehaviorMenu();
 	}
@@ -118,6 +126,7 @@ public class ReplayMenu extends GameModeMenu {
 	@Override
 	public void subClassRefresh() {
 		updateJoinedCoachesMenu();
+		updateDoOverMenuItem();
 		refreshClickSettingsMenuItems();
 	}
 
@@ -168,7 +177,9 @@ public class ReplayMenu extends GameModeMenu {
 	public void subClassPerform(ActionEvent event) {
 		Object source = event.getSource();
 
-		if (transferMenuItems.contains(source)) {
+		if (source == doOverMenuItem) {
+			showDoOverDialog();
+		} else if (transferMenuItems.contains(source)) {
 			JMenuItem item = (JMenuItem) source;
 			client.getCommunication().sendTransferReplayControl(item.getName());
 		} else if (sketchAllowedMenuItems.contains(source)) {
@@ -266,6 +277,44 @@ public class ReplayMenu extends GameModeMenu {
 			hiddenIcon, preventedIcon, allowedIcon);
 		JMenuItem joinedSelf = new JMenuItem(dimensionProvider, clientCoach, icon);
 		joinedCoachesMenu.add(joinedSelf);
+	}
+
+	private void createDoOverMenuItem() {
+		doOverMenuItem = new JMenuItem(dimensionProvider, "Do Over", KeyEvent.VK_O);
+		doOverMenuItem.addActionListener(this);
+		doOverMenuItem.setEnabled(false);
+		add(doOverMenuItem);
+	}
+
+	/**
+	 * Only the controlling coach of a collaborative replay can start a game and needs an opponent for that.
+	 */
+	private void updateDoOverMenuItem() {
+		ClientReplayer replayer = client.getReplayer();
+		doOverMenuItem.setEnabled(replayer != null && replayer.isOnline() && replayer.hasControl()
+			&& !client.getClientData().getSpectators().isEmpty()
+			&& client.getGame().getOptions().getRulesVersion() == RulesCollection.Rules.BB2025);
+	}
+
+	private void showDoOverDialog() {
+		int position = client.getReplayer().moveToDoOverPosition();
+		if (position == DoOverPositionService.NO_POSITION) {
+			showDialog(new DialogInformation(client, "Do Over",
+				"The game can only be continued from the first player activation on.", DialogInformation.OK_DIALOG));
+			return;
+		}
+		List<String> coaches = new ArrayList<>(client.getClientData().getSpectators());
+		coaches.add(client.getParameters().getCoach());
+		showDialog(new DialogDoOver(client, position, coaches));
+	}
+
+	@Override
+	public void dialogClosed(IDialog dialog) {
+		super.dialogClosed(dialog);
+		if (dialog instanceof DialogDoOver && ((DialogDoOver) dialog).isConfirmed()) {
+			DialogDoOver doOver = (DialogDoOver) dialog;
+			client.getCommunication().sendDoOver(doOver.getPosition(), doOver.getHomeCoach(), doOver.getAwayCoach());
+		}
 	}
 
 	private void createJoinedCoachesMenu() {

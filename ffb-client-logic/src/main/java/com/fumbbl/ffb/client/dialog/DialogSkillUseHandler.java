@@ -1,6 +1,5 @@
 package com.fumbbl.ffb.client.dialog;
 
-import com.fumbbl.ffb.ClientMode;
 import com.fumbbl.ffb.SoundId;
 import com.fumbbl.ffb.StatusType;
 import com.fumbbl.ffb.client.FantasyFootballClient;
@@ -28,7 +27,7 @@ public class DialogSkillUseHandler extends DialogHandler {
 
 			Player<?> player = game.getPlayerById(dialogSkillUseParameter.getPlayerId());
 
-			if ((ClientMode.PLAYER == getClient().getMode()) && game.getTeamHome().hasPlayer(player)) {
+			if (getClient().getMode().isPlaying() && game.getTeamHome().hasPlayer(player)) {
 				setDialog(DialogSkillUse.create(getClient(), dialogSkillUseParameter));
 				getDialog().showDialog(this);
 				if (!game.isHomePlaying()) {

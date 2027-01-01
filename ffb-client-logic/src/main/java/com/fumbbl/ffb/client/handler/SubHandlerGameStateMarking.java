@@ -51,7 +51,7 @@ class SubHandlerGameStateMarking {
 			Arrays.stream(existingFieldMarkers).forEach(fieldModel::add);
 		}
 
-		if (client.getMode() != ClientMode.PLAYER || isInitialState || (!reconnecting && !isManualMarking)) {
+		if (!client.getMode().isPlaying() || isInitialState || (!reconnecting && !isManualMarking)) {
 			Arrays.stream(fieldModel.getPlayerMarkers()).forEach(fieldModel::remove);
 			Arrays.stream(existingPlayerMarkers).forEach(fieldModel::add);
 		}
