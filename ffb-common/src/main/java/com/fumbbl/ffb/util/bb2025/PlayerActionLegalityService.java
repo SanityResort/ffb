@@ -1,4 +1,4 @@
-package com.fumbbl.ffb.server.util.bb2025;
+package com.fumbbl.ffb.util.bb2025;
 
 import com.fumbbl.ffb.CardEffect;
 import com.fumbbl.ffb.FieldCoordinate;
@@ -21,19 +21,18 @@ import com.fumbbl.ffb.option.UtilGameOption;
 import com.fumbbl.ffb.util.ArrayTool;
 import com.fumbbl.ffb.util.UtilCards;
 import com.fumbbl.ffb.util.UtilPlayer;
-import com.fumbbl.ffb.util.bb2025.SquigRageService;
-import com.fumbbl.ffb.util.bb2025.TurnActionLimitService;
 
 import java.util.Arrays;
 import java.util.Objects;
+import java.util.stream.Stream;
 
 /**
  * Tells if a player may be activated with an action, i.e. if they have the required skill and are in a state that allows
  * the action.
  * <p>
- * Mirrors the conditions under which the client offers the actions. Actions that are never declared at the start of an
- * activation, like the actual throw after moving, are not legal. Changes of an already declared action are covered by
- * {@link PlayerActionChangeService}.
+ * Used by the client to offer the actions and by the server to verify the declared one. Actions that are never declared
+ * at the start of an activation, like the actual throw after moving, are not legal. Changes of an already declared
+ * action are not covered.
  */
 public class PlayerActionLegalityService {
 
@@ -42,7 +41,6 @@ public class PlayerActionLegalityService {
 
 	private final TurnActionLimitService turnActionLimitService = new TurnActionLimitService();
 	private final SquigRageService squigRageService = new SquigRageService();
-	private final BlockTargetService blockTargetService = new BlockTargetService();
 
 	public boolean isLegal(Game game, Player<?> player, PlayerAction playerAction) {
 		if (player == null || playerAction == null || player.getTeam() != game.getActingTeam()
@@ -82,7 +80,7 @@ public class PlayerActionLegalityService {
 				return canChomp(game, player, prone);
 			case MULTIPLE_BLOCK:
 				return !isIllegallySubstituted(game, player) && !has(player, NamedProperties.preventRegularBlockAction)
-					&& blockTargetService.hasMultipleBlock(player) && canActFromGround(player, prone)
+					&& hasMultipleBlock(player) && canActFromGround(player, prone)
 					&& hasBlockableNeighbours(game, player, 2);
 			case THE_FLASHING_BLADE:
 				return !prone && isBlockActionAllowed(game)
@@ -149,6 +147,12 @@ public class PlayerActionLegalityService {
 			default:
 				return false;
 		}
+	}
+
+	public boolean hasMultipleBlock(Player<?> player) {
+		return Stream.of(NamedProperties.canBlockMoreThanOnce, NamedProperties.canBlockTwoAtOnce)
+			.anyMatch(property -> UtilCards.hasSkillWithProperty(player, property)
+				&& !UtilCards.hasSkillToCancelProperty(player, property));
 	}
 
 	private boolean canBlock(Game game, Player<?> player, boolean prone) {

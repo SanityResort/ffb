@@ -177,6 +177,8 @@ Update this list in the pull request that implements a row. Entries are in the o
 - [x] **WP2** Activation, action declaration and action targets: 2.1 – 2.18. Tests: `ActionValidationTest`
   and the tests of the new services and steps in package `service` (`ffb-statetest`), `BlitzTargetValidationTest`
   - 2.1: an action that is not available (turn limit) is ignored now, before it skipped the step.
+  - 2.2: `PlayerActionLegalityService` is in `ffb-common`, the action menu of the client uses it as well
+    (`SelectLogicModule`, test `SelectLogicModuleTest`).
   - 2.4: the target is checked where the command arrives (`CLIENT_BLOCK` and the additional block die) and not in
     `StepInitBlocking.executeStep`, as the server supplies defenders itself there (Ball & Chain, Frenzy, Squig Rage). The
     block kind selection (`SELECT_BLOCK_KIND`) only accepts the given defender. Stab, Chainsaw, Projectile Vomit, Breathe

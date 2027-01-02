@@ -7,7 +7,7 @@ import com.fumbbl.ffb.PlayerState;
 import com.fumbbl.ffb.TurnMode;
 import com.fumbbl.ffb.model.Keyword;
 import com.fumbbl.ffb.model.RosterPosition;
-import com.fumbbl.ffb.server.util.bb2025.PlayerActionLegalityService;
+import com.fumbbl.ffb.util.bb2025.PlayerActionLegalityService;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
@@ -183,6 +183,8 @@ class PlayerActionLegalityServiceTest extends PlayerActionTestBase {
 
 		give(TEAM_MATE, "Right Stuff");
 		assertTrue(isLegal(PlayerAction.THROW_TEAM_MATE_MOVE));
+		assertTrue(isLegal(PlayerAction.KICK_TEAM_MATE_MOVE));
+		setState(TEAM_MATE, state(TEAM_MATE).changeHypnotized(true));
 		assertTrue(isLegal(PlayerAction.KICK_TEAM_MATE_MOVE));
 	}
 

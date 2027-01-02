@@ -42,6 +42,7 @@ public class ChangeList {
 			.addBugfix("Punt: The server did not verify that the decisions were sent by the active coach, that the player has the ball and that the selected square is allowed")
 			.addBugfix("Beer Barrel Bash!: The server did not verify that the target is a standing opponent in range")
 			.addBugfix("Skills: The server did not verify that the active player has the skill they use during their activation, e.g. Gored By The Bull, Incorporeal or Frenzied Rush")
+			.addBugfix("Kick Team-Mate: The action was not offered to a player who can not move if all adjacent team-mates that can be kicked had no tackle zone")
 );
 
 		versions.add(new VersionChangeList("3.7.0")

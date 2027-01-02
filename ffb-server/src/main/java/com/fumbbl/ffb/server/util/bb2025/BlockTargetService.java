@@ -15,12 +15,12 @@ import com.fumbbl.ffb.model.property.NamedProperties;
 import com.fumbbl.ffb.net.commands.ClientCommandBlock;
 import com.fumbbl.ffb.util.UtilCards;
 import com.fumbbl.ffb.util.UtilPlayer;
+import com.fumbbl.ffb.util.bb2025.PlayerActionLegalityService;
 import com.fumbbl.ffb.util.bb2025.SquigRageService;
 
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 /**
  * Tells if the acting player may block a player chosen by the coach with their declared action.
@@ -32,6 +32,7 @@ public class BlockTargetService {
 	private static final int MULTIPLE_BLOCK_TARGETS = 2;
 
 	private final SquigRageService squigRageService = new SquigRageService();
+	private final PlayerActionLegalityService playerActionLegalityService = new PlayerActionLegalityService();
 
 	/**
 	 * @return true if the declared action of the acting player allows to block the player with the given id right now.
@@ -114,7 +115,7 @@ public class BlockTargetService {
 		Player<?> attacker = actingPlayer.getPlayer();
 		Player<?> defender = game.getPlayerById(defenderId);
 		return attacker != null && defender != null && actingPlayer.getPlayerAction() == PlayerAction.MULTIPLE_BLOCK
-			&& !actingPlayer.hasBlocked() && hasMultipleBlock(attacker)
+			&& !actingPlayer.hasBlocked() && playerActionLegalityService.hasMultipleBlock(attacker)
 			&& contains(UtilPlayer.findAdjacentBlockablePlayers(game, game.getOtherTeam(attacker.getTeam()),
 			game.getFieldModel().getPlayerCoordinate(attacker)), defender);
 	}
@@ -137,12 +138,6 @@ public class BlockTargetService {
 		return targets.stream().map(target -> new BlockTarget(target.getPlayerId(), target.getKind(),
 			game.getFieldModel().getPlayerState(game.getPlayerById(target.getPlayerId()))
 				.changeSelectedStabTarget(false).changeSelectedBlockTarget(false))).collect(Collectors.toList());
-	}
-
-	public boolean hasMultipleBlock(Player<?> player) {
-		return Stream.of(NamedProperties.canBlockMoreThanOnce, NamedProperties.canBlockTwoAtOnce)
-			.anyMatch(property -> UtilCards.hasSkillWithProperty(player, property)
-				&& !UtilCards.hasSkillToCancelProperty(player, property));
 	}
 
 	private boolean allowsBlock(ActingPlayer actingPlayer) {
