@@ -115,7 +115,11 @@ public class StepInitPunt extends AbstractPlayerActionStep {
 						&& !UtilServerSteps.checkCommandIsFromHomePlayer(getGameState(), pReceivedCommand)) {
 						requestedCoordinate = requestedCoordinate.transform();
 					}
-					if (isAskingForCrowd() || !isPuntSquare(requestedCoordinate)) {
+					if (isAskingForCrowd()) {
+						reject(pReceivedCommand, "punt square can not be selected before deciding about punting to the crowd");
+						break;
+					}
+					if (!isPuntSquare(requestedCoordinate)) {
 						reject(pReceivedCommand, "illegal punt square");
 						break;
 					}
