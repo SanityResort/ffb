@@ -30,6 +30,7 @@ import com.fumbbl.ffb.server.step.StepCommandStatus;
 import com.fumbbl.ffb.server.step.StepId;
 import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
+import com.fumbbl.ffb.server.step.UtilServerSteps;
 import com.fumbbl.ffb.server.util.KickoffScatterService;
 import com.fumbbl.ffb.server.util.UtilServerCatchScatterThrowIn;
 import com.fumbbl.ffb.server.util.UtilServerDialog;
@@ -91,7 +92,12 @@ public final class StepKickoffScatterRollAskAfter extends AbstractStep {
 		if (commandStatus == StepCommandStatus.UNHANDLED_COMMAND) {
 			if (pReceivedCommand.getId() == NetCommandId.CLIENT_USE_SKILL) {
 				ClientCommandUseSkill skillUseCommand = (ClientCommandUseSkill) pReceivedCommand.getCommand();
-				if (skillUseCommand.getSkill().hasSkillProperty(NamedProperties.canReduceKickDistance)) {
+				if (!UtilServerSteps.checkCommandIsFromCurrentPlayer(getGameState(), pReceivedCommand)) {
+					reject(pReceivedCommand, "not sent by the kicking coach");
+				} else if (skillUseCommand.getSkill() == null
+					|| !skillUseCommand.getSkill().hasSkillProperty(NamedProperties.canReduceKickDistance)) {
+					reject(pReceivedCommand, "skill does not change the kick");
+				} else {
 					fUseKickChoice = skillUseCommand.isSkillUsed();
 					commandStatus = StepCommandStatus.EXECUTE_STEP;
 				}

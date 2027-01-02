@@ -5,7 +5,6 @@ import com.eclipsesource.json.JsonValue;
 import com.fumbbl.ffb.ApothecaryMode;
 import com.fumbbl.ffb.Direction;
 import com.fumbbl.ffb.FactoryType;
-import com.fumbbl.ffb.FantasyFootballException;
 import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.FieldCoordinateBounds;
 import com.fumbbl.ffb.PlayerChoiceMode;
@@ -32,8 +31,6 @@ import com.fumbbl.ffb.model.InducementSet;
 import com.fumbbl.ffb.model.Player;
 import com.fumbbl.ffb.model.Team;
 import com.fumbbl.ffb.model.TurnData;
-import com.fumbbl.ffb.net.commands.ClientCommandEndTurn;
-import com.fumbbl.ffb.net.commands.ClientCommandPlayerChoice;
 import com.fumbbl.ffb.net.commands.ClientCommandSetupPlayer;
 import com.fumbbl.ffb.report.ReportScatterBall;
 import com.fumbbl.ffb.report.ReportWeather;
@@ -53,7 +50,6 @@ import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.mechanic.SetupMechanic;
 import com.fumbbl.ffb.server.net.ReceivedCommand;
-import com.fumbbl.ffb.server.step.AbstractStep;
 import com.fumbbl.ffb.server.step.StepAction;
 import com.fumbbl.ffb.server.step.StepCommandStatus;
 import com.fumbbl.ffb.server.step.StepException;
@@ -63,13 +59,12 @@ import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.StepParameterSet;
 import com.fumbbl.ffb.server.step.StepStack;
-import com.fumbbl.ffb.server.step.UtilServerSteps;
 import com.fumbbl.ffb.server.step.generator.Sequence;
 import com.fumbbl.ffb.server.util.UtilServerCatchScatterThrowIn;
 import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerGame;
 import com.fumbbl.ffb.server.util.UtilServerInjury;
-import com.fumbbl.ffb.server.util.UtilServerSetup;
+import com.fumbbl.ffb.server.util.bb2025.KickoffEventMoveService;
 import com.fumbbl.ffb.util.ArrayTool;
 import com.fumbbl.ffb.util.StringTool;
 import com.fumbbl.ffb.util.UtilBox;
@@ -82,13 +77,16 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 import static com.fumbbl.ffb.server.step.StepParameter.from;
 
 @RulesCollection(RulesCollection.Rules.BB2025)
-public final class StepApplyKickoffResult extends AbstractStep {
+public final class StepApplyKickoffResult extends AbstractSetupStep {
+
+	private final KickoffEventMoveService kickoffEventMoveService = new KickoffEventMoveService();
 
 	private String fGotoLabelOnEnd;
 	private String fGotoLabelOnBlitz;
@@ -169,16 +167,7 @@ public final class StepApplyKickoffResult extends AbstractStep {
 		if (commandStatus == StepCommandStatus.UNHANDLED_COMMAND) {
 			switch (pReceivedCommand.getId()) {
 				case CLIENT_SETUP_PLAYER:
-					ClientCommandSetupPlayer setupPlayerCommand = (ClientCommandSetupPlayer) pReceivedCommand.getCommand();
-					if (getGameState().getGame().getTurnMode() == TurnMode.QUICK_SNAP) {
-						movedPlayer = setupPlayerCommand.getPlayerId();
-						toCoordinate = setupPlayerCommand.getCoordinate();
-						commandStatus = StepCommandStatus.EXECUTE_STEP;
-					} else {
-						UtilServerSetup.setupPlayer(getGameState(), setupPlayerCommand.getPlayerId(),
-							setupPlayerCommand.getCoordinate());
-						commandStatus = StepCommandStatus.SKIP_STEP;
-					}
+					commandStatus = handleSetupPlayer(pReceivedCommand);
 					break;
 				case CLIENT_END_TURN:
 					if (endTurnCommandValidator.isValid(getGameState(), pReceivedCommand, TurnMode.SOLID_DEFENCE, TurnMode.HIGH_KICK, TurnMode.QUICK_SNAP)) {
@@ -186,27 +175,13 @@ public final class StepApplyKickoffResult extends AbstractStep {
 						if (TurnMode.QUICK_SNAP == getGameState().getGame().getTurnMode()) {
 							endQuickSnap(getGameState().getGame());
 						} else if (TurnMode.SOLID_DEFENCE == getGameState().getGame().getTurnMode()) {
-							setPlayerCoordinates(((ClientCommandEndTurn) pReceivedCommand.getCommand()).getPlayerCoordinates());
+							applyPlayerCoordinates(pReceivedCommand, selectedPlayers::contains);
 						}
 						commandStatus = StepCommandStatus.EXECUTE_STEP;
 					}
 					break;
 				case CLIENT_PLAYER_CHOICE:
-					if (UtilServerSteps.checkCommandIsFromCurrentPlayer(getGameState(), pReceivedCommand)) {
-						ClientCommandPlayerChoice commandPlayerChoice = (ClientCommandPlayerChoice) pReceivedCommand.getCommand();
-						if (commandPlayerChoice.getPlayerChoiceMode() == PlayerChoiceMode.SOLID_DEFENCE ||
-							commandPlayerChoice.getPlayerChoiceMode() == PlayerChoiceMode.CHARGE) {
-							Arrays.stream(commandPlayerChoice.getPlayerIds()).map(id -> getGameState().getGame().getPlayerById(id))
-								.forEach(selectedPlayers::add);
-							if (selectedPlayers.stream().anyMatch(player -> !eligiblePlayers.contains(player))) {
-								throw new FantasyFootballException("Client selected player that is not eligible");
-							}
-							if (commandPlayerChoice.getPlayerChoiceMode() == PlayerChoiceMode.SOLID_DEFENCE) {
-								getGameState().getGame().setTurnMode(TurnMode.SOLID_DEFENCE);
-							}
-						}
-						commandStatus = StepCommandStatus.EXECUTE_STEP;
-					}
+					commandStatus = handlePlayerChoice(pReceivedCommand);
 					break;
 
 				default:
@@ -217,6 +192,91 @@ public final class StepApplyKickoffResult extends AbstractStep {
 			executeStep();
 		}
 		return commandStatus;
+	}
+
+	private StepCommandStatus handleSetupPlayer(ReceivedCommand receivedCommand) {
+		switch (getGameState().getGame().getTurnMode()) {
+			case SOLID_DEFENCE:
+				return setupPlayer(receivedCommand, selectedPlayers::contains);
+			case HIGH_KICK:
+				return handleHighKickMove(receivedCommand);
+			case QUICK_SNAP:
+				return handleQuickSnapMove(receivedCommand);
+			default:
+				return rejectSetupPlayer(receivedCommand, "no player can be moved");
+		}
+	}
+
+	private StepCommandStatus handleHighKickMove(ReceivedCommand receivedCommand) {
+		Game game = getGameState().getGame();
+		if (playersAtCoordinates.isEmpty()) {
+			// games saved by older versions during this event do not contain the original squares
+			playersAtCoordinates.putAll(kickoffEventMoveService.findOpenPlayers(game));
+		}
+		ClientCommandSetupPlayer command = (ClientCommandSetupPlayer) receivedCommand.getCommand();
+		Optional<String> rejection = setupCommandService.findCommandRejection(getGameState(), receivedCommand);
+		if (!rejection.isPresent()) {
+			rejection = kickoffEventMoveService.findHighKickRejection(game, game.getPlayerById(command.getPlayerId()),
+				setupCommandService.findCoordinate(game, command), playersAtCoordinates);
+		}
+		if (rejection.isPresent()) {
+			return rejectSetupPlayer(receivedCommand, rejection.get());
+		}
+		setupCommandService.placePlayer(game, command);
+		return StepCommandStatus.SKIP_STEP;
+	}
+
+	private StepCommandStatus handleQuickSnapMove(ReceivedCommand receivedCommand) {
+		Game game = getGameState().getGame();
+		ClientCommandSetupPlayer command = (ClientCommandSetupPlayer) receivedCommand.getCommand();
+		Optional<String> rejection = setupCommandService.findCommandRejection(getGameState(), receivedCommand);
+		if (!rejection.isPresent()) {
+			rejection = kickoffEventMoveService.findQuickSnapRejection(game, game.getPlayerById(command.getPlayerId()),
+				setupCommandService.findCoordinate(game, command));
+		}
+		if (!rejection.isPresent() && nrOfMovedPlayers >= nrOfPlayersAllowed) {
+			// In case of lag we might get more requests to move a player than are allowed
+			rejection = Optional.of("all moves are already used");
+		}
+		if (rejection.isPresent()) {
+			return rejectSetupPlayer(receivedCommand, rejection.get());
+		}
+		FieldCoordinate coordinate = setupCommandService.findCoordinate(game, command);
+		if (coordinate.equals(game.getFieldModel().getPlayerCoordinate(game.getPlayerById(command.getPlayerId())))) {
+			// the player was dropped on the same square again, this is not a move
+			setupCommandService.placePlayer(game, command);
+			return StepCommandStatus.SKIP_STEP;
+		}
+		movedPlayer = command.getPlayerId();
+		toCoordinate = command.getCoordinate();
+		return StepCommandStatus.EXECUTE_STEP;
+	}
+
+	private StepCommandStatus handlePlayerChoice(ReceivedCommand receivedCommand) {
+		Game game = getGameState().getGame();
+		PlayerChoiceMode mode = findPlayerChoiceMode();
+		if (mode == null || !selectedPlayers.isEmpty()) {
+			reject(receivedCommand, "no player selection is pending");
+			return StepCommandStatus.UNHANDLED_COMMAND;
+		}
+		Optional<List<String>> selection =
+			offeredPlayerChoiceService.findSelection(getGameState(), receivedCommand, mode);
+		if (!selection.isPresent()) {
+			reject(receivedCommand, "this selection is not offered to this coach");
+			return StepCommandStatus.UNHANDLED_COMMAND;
+		}
+		selection.get().stream().map(game::getPlayerById).forEach(selectedPlayers::add);
+		if (mode == PlayerChoiceMode.SOLID_DEFENCE) {
+			game.setTurnMode(TurnMode.SOLID_DEFENCE);
+		}
+		return StepCommandStatus.EXECUTE_STEP;
+	}
+
+	private PlayerChoiceMode findPlayerChoiceMode() {
+		if (fKickoffResult == KickoffResult.SOLID_DEFENCE) {
+			return PlayerChoiceMode.SOLID_DEFENCE;
+		}
+		return fKickoffResult == KickoffResult.CHARGE ? PlayerChoiceMode.CHARGE : null;
 	}
 
 	private void executeStep() {
@@ -416,6 +476,7 @@ public final class StepApplyKickoffResult extends AbstractStep {
 				MechanicsFactory factory = game.getFactory(FactoryType.Factory.MECHANIC);
 				SetupMechanic mechanic = (SetupMechanic) factory.forName(Mechanic.Type.SETUP.name());
 				mechanic.pinPlayersInTacklezones(getGameState(), game.getActingTeam());
+				playersAtCoordinates.putAll(kickoffEventMoveService.findOpenPlayers(game));
 				skip = Arrays.stream(game.getActingTeam().getPlayers()).noneMatch(player -> game.getFieldModel().getPlayerState(player).isActive());
 			}
 			getResult().setAnimation(new Animation(AnimationType.KICKOFF_HIGH_KICK));
@@ -586,60 +647,34 @@ public final class StepApplyKickoffResult extends AbstractStep {
 		Game game = getGameState().getGame();
 		if (game.getTurnMode() == TurnMode.QUICK_SNAP) {
 			if (StringTool.isProvided(movedPlayer) && toCoordinate != null) {
-				if (nrOfMovedPlayers < nrOfPlayersAllowed) {
+				nrOfMovedPlayers++;
+				setupCommandService.placePlayer(game, new ClientCommandSetupPlayer(movedPlayer, toCoordinate));
 
-					FieldCoordinate normalizedToCoordinate =
-						game.getTeamHome().hasPlayer(game.getPlayerById(movedPlayer)) ? toCoordinate : toCoordinate.transform();
+				int activePlayersOnField = (int) Arrays.stream(game.getActingTeam().getPlayers())
+					.filter(player ->
+						FieldCoordinateBounds.FIELD.isInBounds(game.getFieldModel().getPlayerCoordinate(player))
+							&& game.getFieldModel().getPlayerState(player).isActive()
+					)
+					.count();
 
-					if (game.getFieldModel().getPlayerCoordinate(game.getPlayerById(movedPlayer))
-						.equals(normalizedToCoordinate)) {
-						getResult().setNextAction(StepAction.CONTINUE);
-						return;
-					}
+				getResult().addReport(
+					new ReportKickoffSequenceActivationsCount(activePlayersOnField, nrOfMovedPlayers, nrOfPlayersAllowed));
 
-					Player<?> otherPlayer = game.getFieldModel().getPlayer(normalizedToCoordinate);
-					if (otherPlayer != null) {
-						// there is already a player in the target position for some reason,
-						// so we try to place that player back where they came from
-						game.getFieldModel().sendPosition(game.getPlayerById(movedPlayer));
-						game.getFieldModel().sendPosition(otherPlayer);
-						getResult().setNextAction(StepAction.CONTINUE);
-						return;
-					}
-
-					nrOfMovedPlayers++;
-					UtilServerSetup.setupPlayer(getGameState(), movedPlayer,
-						toCoordinate);
-
-					int activePlayersOnField = (int) Arrays.stream(game.getActingTeam().getPlayers())
-						.filter(player ->
-							FieldCoordinateBounds.FIELD.isInBounds(game.getFieldModel().getPlayerCoordinate(player))
-								&& game.getFieldModel().getPlayerState(player).isActive()
-						)
-						.count();
-
-					getResult().addReport(
-						new ReportKickoffSequenceActivationsCount(activePlayersOnField, nrOfMovedPlayers, nrOfPlayersAllowed));
-
-					if (nrOfMovedPlayers == nrOfPlayersAllowed) {
-						fEndKickoff = true;
-						getResult().addReport(new ReportKickoffSequenceActivationsExhausted(true));
-					} else if (activePlayersOnField == 0) {
-						fEndKickoff = true;
-						getResult().addReport(new ReportKickoffSequenceActivationsExhausted(false));
-					}
-
-					getGameState().getStepStack().push(this);
-					Sequence sequence = new Sequence(getGameState());
-					sequence.add(StepId.TRAP_DOOR);
-					sequence.add(StepId.APOTHECARY, from(StepParameterKey.APOTHECARY_MODE, ApothecaryMode.TRAP_DOOR));
-					getGameState().getStepStack().push(sequence.getSequence());
-					publishParameter(StepParameter.from(StepParameterKey.PLAYER_ENTERING_SQUARE, movedPlayer));
-					getResult().setNextAction(StepAction.NEXT_STEP);
-				} else {
-					// In case of lag we might get more requests to move a player than are allowed, so we reset the coordinate also in the client
-					game.getFieldModel().sendPosition(game.getPlayerById(movedPlayer));
+				if (nrOfMovedPlayers == nrOfPlayersAllowed) {
+					fEndKickoff = true;
+					getResult().addReport(new ReportKickoffSequenceActivationsExhausted(true));
+				} else if (activePlayersOnField == 0) {
+					fEndKickoff = true;
+					getResult().addReport(new ReportKickoffSequenceActivationsExhausted(false));
 				}
+
+				getGameState().getStepStack().push(this);
+				Sequence sequence = new Sequence(getGameState());
+				sequence.add(StepId.TRAP_DOOR);
+				sequence.add(StepId.APOTHECARY, from(StepParameterKey.APOTHECARY_MODE, ApothecaryMode.TRAP_DOOR));
+				getGameState().getStepStack().push(sequence.getSequence());
+				publishParameter(StepParameter.from(StepParameterKey.PLAYER_ENTERING_SQUARE, movedPlayer));
+				getResult().setNextAction(StepAction.NEXT_STEP);
 				movedPlayer = null;
 				toCoordinate = null;
 			} else {

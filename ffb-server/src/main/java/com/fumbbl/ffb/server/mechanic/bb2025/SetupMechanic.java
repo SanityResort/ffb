@@ -38,6 +38,7 @@ public class SetupMechanic extends com.fumbbl.ffb.server.mechanic.SetupMechanic 
 		int playersInLowerWideZone = 0;
 		int playersOnLos = 0;
 		int availablePlayers = 0;
+		int playersOutsideOwnHalf = 0;
 		Game game = pGameState.getGame();
 		List<String> messageList = new ArrayList<>();
 		Team team = pHomeTeam ? game.getTeamHome() : game.getTeamAway();
@@ -56,6 +57,8 @@ public class SetupMechanic extends com.fumbbl.ffb.server.mechanic.SetupMechanic 
 				} else {
 					playersOnField++;
 				}
+			} else if (FieldCoordinateBounds.FIELD.isInBounds(playerCoordinate)) {
+				playersOutsideOwnHalf++;
 			}
 			if ((pHomeTeam && FieldCoordinateBounds.UPPER_WIDE_ZONE_HOME.isInBounds(playerCoordinate))
 					|| (!pHomeTeam && FieldCoordinateBounds.UPPER_WIDE_ZONE_AWAY.isInBounds(playerCoordinate))) {
@@ -92,6 +95,10 @@ public class SetupMechanic extends com.fumbbl.ffb.server.mechanic.SetupMechanic 
 				messageList.add(
 						"You placed " + allPlayersOnField + " Players on the field. You have to put all players (except Keen Players) on the field.");
 			}
+		}
+		if (playersOutsideOwnHalf > 0) {
+			messageList.add("You placed " + playersOutsideOwnHalf
+				+ " Players outside of your half. All players have to be in your own half.");
 		}
 		int maxPlayersInWideZone = UtilGameOption.getIntOption(game, GameOptionId.MAX_PLAYERS_IN_WIDE_ZONE);
 		if (playersInLowerWideZone > maxPlayersInWideZone) {

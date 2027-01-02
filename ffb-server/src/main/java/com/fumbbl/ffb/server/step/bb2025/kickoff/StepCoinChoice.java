@@ -1,4 +1,4 @@
-package com.fumbbl.ffb.server.step.phase.kickoff;
+package com.fumbbl.ffb.server.step.bb2025.kickoff;
 
 import com.eclipsesource.json.JsonObject;
 import com.eclipsesource.json.JsonValue;
@@ -20,6 +20,7 @@ import com.fumbbl.ffb.server.step.StepCommandStatus;
 import com.fumbbl.ffb.server.step.StepId;
 import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
+import com.fumbbl.ffb.server.step.UtilServerSteps;
 import com.fumbbl.ffb.server.util.UtilServerDialog;
 
 /**
@@ -29,10 +30,10 @@ import com.fumbbl.ffb.server.util.UtilServerDialog;
  * 
  * @author Kalimar
  */
-@RulesCollection(RulesCollection.Rules.COMMON)
+@RulesCollection(RulesCollection.Rules.BB2025)
 public final class StepCoinChoice extends AbstractStep {
 
-	protected Boolean fCoinChoiceHeads;
+	private Boolean fCoinChoiceHeads;
 
 	public StepCoinChoice(GameState pGameState) {
 		super(pGameState);
@@ -54,6 +55,10 @@ public final class StepCoinChoice extends AbstractStep {
 		if (commandStatus == StepCommandStatus.UNHANDLED_COMMAND) {
 			switch (pReceivedCommand.getId()) {
 			case CLIENT_COIN_CHOICE:
+				if (!UtilServerSteps.checkCommandIsFromCurrentPlayer(getGameState(), pReceivedCommand)) {
+					reject(pReceivedCommand, "not sent by the active coach");
+					break;
+				}
 				ClientCommandCoinChoice coinChoiceCommand = (ClientCommandCoinChoice) pReceivedCommand.getCommand();
 				fCoinChoiceHeads = coinChoiceCommand.isChoiceHeads();
 				commandStatus = StepCommandStatus.EXECUTE_STEP;

@@ -23,6 +23,7 @@ import com.fumbbl.ffb.server.step.StepCommandStatus;
 import com.fumbbl.ffb.server.step.StepId;
 import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
+import com.fumbbl.ffb.server.step.UtilServerSteps;
 import com.fumbbl.ffb.server.util.UtilServerDialog;
 
 /**
@@ -55,16 +56,28 @@ public final class StepKickoffResultRoll extends AbstractStep {
 	public StepCommandStatus handleCommand(ReceivedCommand pReceivedCommand) {
 		StepCommandStatus commandStatus = super.handleCommand(pReceivedCommand);
 
-		if (NetCommandId.CLIENT_KICK_OFF_RESULT_CHOICE.equals(pReceivedCommand.getCommand().getId())) {
+		if (commandStatus == StepCommandStatus.UNHANDLED_COMMAND
+			&& pReceivedCommand.getId() == NetCommandId.CLIENT_KICK_OFF_RESULT_CHOICE) {
 			ClientCommandKickOffResultChoice command = (ClientCommandKickOffResultChoice) pReceivedCommand.getCommand();
-			fKickoffResult = command.getKickoffResult();
-			commandStatus = StepCommandStatus.EXECUTE_STEP;
+			if (!UtilServerSteps.checkCommandIsFromCurrentPlayer(getGameState(), pReceivedCommand)) {
+				reject(pReceivedCommand, "not sent by the active coach");
+			} else if (!isSelectable(command.getKickoffResult())) {
+				reject(pReceivedCommand, "kickoff result can not be selected");
+			} else {
+				fKickoffResult = command.getKickoffResult();
+				commandStatus = StepCommandStatus.EXECUTE_STEP;
+			}
 		}
 
 		if (commandStatus == StepCommandStatus.EXECUTE_STEP) {
 			executeStep();
 		}
 		return commandStatus;
+	}
+
+	private boolean isSelectable(KickoffResult kickoffResult) {
+		return kickoffResult == com.fumbbl.ffb.kickoff.bb2025.KickoffResult.CHARGE
+			|| kickoffResult == com.fumbbl.ffb.kickoff.bb2025.KickoffResult.SOLID_DEFENCE;
 	}
 
 	private void executeStep() {

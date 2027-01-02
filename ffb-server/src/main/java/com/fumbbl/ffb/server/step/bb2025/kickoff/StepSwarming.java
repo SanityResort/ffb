@@ -2,7 +2,13 @@ package com.fumbbl.ffb.server.step.bb2025.kickoff;
 
 import com.eclipsesource.json.JsonObject;
 import com.eclipsesource.json.JsonValue;
-import com.fumbbl.ffb.*;
+import com.fumbbl.ffb.FactoryType;
+import com.fumbbl.ffb.FieldCoordinate;
+import com.fumbbl.ffb.FieldCoordinateBounds;
+import com.fumbbl.ffb.PlayerState;
+import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.SoundId;
+import com.fumbbl.ffb.TurnMode;
 import com.fumbbl.ffb.dialog.DialogSwarmingErrorParameter;
 import com.fumbbl.ffb.dialog.DialogSwarmingPlayersParameter;
 import com.fumbbl.ffb.factory.IFactorySource;
@@ -14,24 +20,26 @@ import com.fumbbl.ffb.model.Keyword;
 import com.fumbbl.ffb.model.Player;
 import com.fumbbl.ffb.model.SpecialRule;
 import com.fumbbl.ffb.model.Team;
-import com.fumbbl.ffb.net.commands.ClientCommandEndTurn;
-import com.fumbbl.ffb.net.commands.ClientCommandSetupPlayer;
 import com.fumbbl.ffb.report.bb2025.ReportSwarmingRoll;
 import com.fumbbl.ffb.server.ActionStatus;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.mechanic.SetupMechanic;
 import com.fumbbl.ffb.server.net.ReceivedCommand;
-import com.fumbbl.ffb.server.step.*;
+import com.fumbbl.ffb.server.step.StepAction;
+import com.fumbbl.ffb.server.step.StepCommandStatus;
+import com.fumbbl.ffb.server.step.StepId;
+import com.fumbbl.ffb.server.step.StepParameter;
+import com.fumbbl.ffb.server.step.StepParameterKey;
+import com.fumbbl.ffb.server.step.StepParameterSet;
 import com.fumbbl.ffb.server.util.UtilServerDialog;
-import com.fumbbl.ffb.server.util.UtilServerSetup;
 import com.fumbbl.ffb.util.UtilPlayer;
 
 import java.util.HashSet;
 import java.util.Set;
 
 @RulesCollection(RulesCollection.Rules.BB2025)
-public class StepSwarming extends AbstractStep {
+public class StepSwarming extends AbstractSetupStep {
 
 	public static class StepState {
 		public ActionStatus status;
@@ -75,23 +83,37 @@ public class StepSwarming extends AbstractStep {
 	public StepCommandStatus handleCommand(ReceivedCommand pReceivedCommand) {
 		StepCommandStatus commandStatus = super.handleCommand(pReceivedCommand);
 
-		switch (pReceivedCommand.getId()) {
-			case CLIENT_END_TURN:
-				if (endTurnCommandValidator.isValid(getGameState(), pReceivedCommand, TurnMode.SWARMING)) {
-					setPlayerCoordinates(((ClientCommandEndTurn) pReceivedCommand.getCommand()).getPlayerCoordinates());
-					state.endTurn = true;
-					executeStep();
-				}
-				break;
-
-			case CLIENT_SETUP_PLAYER:
-				ClientCommandSetupPlayer setupPlayerCommand = (ClientCommandSetupPlayer) pReceivedCommand.getCommand();
-				UtilServerSetup.setupPlayer(getGameState(), setupPlayerCommand.getPlayerId(), setupPlayerCommand.getCoordinate());
-				break;
-			default:
-				break;
+		if (commandStatus == StepCommandStatus.UNHANDLED_COMMAND) {
+			switch (pReceivedCommand.getId()) {
+				case CLIENT_END_TURN:
+					if (endTurnCommandValidator.isValid(getGameState(), pReceivedCommand, TurnMode.SWARMING)) {
+						applyPlayerCoordinates(pReceivedCommand, this::isSwarming);
+						state.endTurn = true;
+						commandStatus = StepCommandStatus.EXECUTE_STEP;
+					}
+					break;
+				case CLIENT_SETUP_PLAYER:
+					if (getGameState().getGame().getTurnMode() == TurnMode.SWARMING) {
+						commandStatus = setupPlayer(pReceivedCommand, this::isSwarming);
+					} else {
+						commandStatus = rejectSetupPlayer(pReceivedCommand, "no swarming players can be placed");
+					}
+					break;
+				default:
+					break;
+			}
+		}
+		if (commandStatus == StepCommandStatus.EXECUTE_STEP) {
+			executeStep();
 		}
 		return commandStatus;
+	}
+
+	// players who were already on the pitch are inactive during swarming, the ones placed since then are active
+	private boolean isSwarming(Player<?> player) {
+		PlayerState playerState = getGameState().getGame().getFieldModel().getPlayerState(player);
+		return player.getPosition().getKeywords().contains(Keyword.LINEMAN)
+			&& (playerState.getBase() == PlayerState.RESERVE || playerState.isActive());
 	}
 
 	private void executeStep() {

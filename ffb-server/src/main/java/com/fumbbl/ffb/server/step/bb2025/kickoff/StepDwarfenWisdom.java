@@ -3,9 +3,9 @@ package com.fumbbl.ffb.server.step.bb2025.kickoff;
 import com.eclipsesource.json.JsonObject;
 import com.eclipsesource.json.JsonValue;
 import com.fumbbl.ffb.FactoryType;
-import com.fumbbl.ffb.FantasyFootballException;
 import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.FieldCoordinateBounds;
+import com.fumbbl.ffb.IDialogParameter;
 import com.fumbbl.ffb.PlayerChoiceMode;
 import com.fumbbl.ffb.PlayerState;
 import com.fumbbl.ffb.RulesCollection;
@@ -23,26 +23,21 @@ import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.InducementSet;
 import com.fumbbl.ffb.model.Player;
 import com.fumbbl.ffb.model.Team;
-import com.fumbbl.ffb.net.commands.ClientCommandEndTurn;
-import com.fumbbl.ffb.net.commands.ClientCommandPlayerChoice;
-import com.fumbbl.ffb.net.commands.ClientCommandSetupPlayer;
 import com.fumbbl.ffb.net.commands.ClientCommandUseInducement;
 import com.fumbbl.ffb.report.bb2025.ReportDwarfenWisdomRoll;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.mechanic.SetupMechanic;
 import com.fumbbl.ffb.server.net.ReceivedCommand;
-import com.fumbbl.ffb.server.step.AbstractStep;
 import com.fumbbl.ffb.server.step.StepAction;
 import com.fumbbl.ffb.server.step.StepCommandStatus;
 import com.fumbbl.ffb.server.step.StepId;
 import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.StepParameterSet;
-import com.fumbbl.ffb.server.step.UtilServerSteps;
 import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerInducementUse;
-import com.fumbbl.ffb.server.util.UtilServerSetup;
+import com.fumbbl.ffb.server.util.bb2025.DialogAddresseeService;
 import com.fumbbl.ffb.util.UtilBox;
 
 import java.util.ArrayList;
@@ -54,7 +49,7 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 @RulesCollection(RulesCollection.Rules.BB2025)
-public class StepDwarfenWisdom extends AbstractStep {
+public class StepDwarfenWisdom extends AbstractSetupStep {
 
 	public static class StepState {
 		public boolean confirmed;
@@ -65,6 +60,7 @@ public class StepDwarfenWisdom extends AbstractStep {
 		public String teamId;
 	}
 
+	private final DialogAddresseeService dialogAddresseeService = new DialogAddresseeService();
 	private final StepState state;
 	private InducementType selectedInducementType;
 	private final Map<String, FieldCoordinate> playersAtCoordinates = new HashMap<>();
@@ -104,43 +100,24 @@ public class StepDwarfenWisdom extends AbstractStep {
 		if (commandStatus == StepCommandStatus.UNHANDLED_COMMAND) {
 			switch (pReceivedCommand.getId()) {
 				case CLIENT_USE_INDUCEMENT:
-					if (UtilServerSteps.checkCommandIsFromCurrentPlayer(getGameState(), pReceivedCommand)) {
-						ClientCommandUseInducement useInducementCommand =
-							(ClientCommandUseInducement) pReceivedCommand.getCommand();
-						selectedInducementType = useInducementCommand.getInducementType();
-						state.confirmed = true;
-						commandStatus = StepCommandStatus.EXECUTE_STEP;
-					}
+					commandStatus = handleUseInducement(pReceivedCommand);
 					break;
 				case CLIENT_END_TURN:
 					if (endTurnCommandValidator.isValid(getGameState(), pReceivedCommand, TurnMode.DWARFEN_WISDOM)) {
-						setPlayerCoordinates(((ClientCommandEndTurn) pReceivedCommand.getCommand()).getPlayerCoordinates());
+						applyPlayerCoordinates(pReceivedCommand, selectedPlayers::contains);
 						state.endTurn = true;
 						commandStatus = StepCommandStatus.EXECUTE_STEP;
 					}
 					break;
 				case CLIENT_SETUP_PLAYER:
-					ClientCommandSetupPlayer setupPlayerCommand = (ClientCommandSetupPlayer) pReceivedCommand.getCommand();
-					UtilServerSetup.setupPlayer(getGameState(), setupPlayerCommand.getPlayerId(), setupPlayerCommand.getCoordinate());
-					commandStatus = StepCommandStatus.SKIP_STEP;
+					if (getGameState().getGame().getTurnMode() == TurnMode.DWARFEN_WISDOM) {
+						commandStatus = setupPlayer(pReceivedCommand, selectedPlayers::contains);
+					} else {
+						commandStatus = rejectSetupPlayer(pReceivedCommand, "no players were selected to be set up again");
+					}
 					break;
 				case CLIENT_PLAYER_CHOICE:
-					if (UtilServerSteps.checkCommandIsFromCurrentPlayer(getGameState(), pReceivedCommand)) {
-						ClientCommandPlayerChoice commandPlayerChoice = (ClientCommandPlayerChoice) pReceivedCommand.getCommand();
-						if (commandPlayerChoice.getPlayerChoiceMode() == PlayerChoiceMode.DWARFEN_WISDOM) {
-							Arrays.stream(commandPlayerChoice.getPlayerIds())
-								.map(id -> getGameState().getGame().getPlayerById(id))
-								.forEach(selectedPlayers::add);
-							if (selectedPlayers.isEmpty()) {
-								throw new FantasyFootballException("Client submitted Dwarfen Wisdom without selecting a player");
-							}
-							if (selectedPlayers.stream().anyMatch(player -> !eligiblePlayers.contains(player))) {
-								throw new FantasyFootballException("Client selected player that is not eligible");
-							}
-							getGameState().getGame().setTurnMode(TurnMode.DWARFEN_WISDOM);
-							commandStatus = StepCommandStatus.EXECUTE_STEP;
-						}
-					}
+					commandStatus = handlePlayerChoice(pReceivedCommand);
 					break;
 				default:
 					break;
@@ -150,6 +127,47 @@ public class StepDwarfenWisdom extends AbstractStep {
 			executeStep();
 		}
 		return commandStatus;
+	}
+
+	private StepCommandStatus handleUseInducement(ReceivedCommand receivedCommand) {
+		if (state.confirmed) {
+			reject(receivedCommand, "the use of the inducement was already decided");
+			return StepCommandStatus.UNHANDLED_COMMAND;
+		}
+		IDialogParameter dialogParameter = getGameState().getGame().getDialogParameter();
+		if (!(dialogParameter instanceof DialogUseInducementParameter)
+			|| !dialogAddresseeService.isFromAddressee(getGameState(), receivedCommand)) {
+			reject(receivedCommand, "no inducement is offered to this coach");
+			return StepCommandStatus.UNHANDLED_COMMAND;
+		}
+		ClientCommandUseInducement useInducementCommand = (ClientCommandUseInducement) receivedCommand.getCommand();
+		InducementType inducementType = useInducementCommand.getInducementType();
+		boolean declined = inducementType == null && useInducementCommand.getCard() == null;
+		if (!declined && !Arrays.asList(((DialogUseInducementParameter) dialogParameter).getInducementTypes())
+			.contains(inducementType)) {
+			reject(receivedCommand, "a different inducement is offered");
+			return StepCommandStatus.UNHANDLED_COMMAND;
+		}
+		selectedInducementType = inducementType;
+		state.confirmed = true;
+		return StepCommandStatus.EXECUTE_STEP;
+	}
+
+	private StepCommandStatus handlePlayerChoice(ReceivedCommand receivedCommand) {
+		Game game = getGameState().getGame();
+		if (!selectedPlayers.isEmpty()) {
+			reject(receivedCommand, "players were already selected");
+			return StepCommandStatus.UNHANDLED_COMMAND;
+		}
+		Optional<List<String>> selection = offeredPlayerChoiceService.findSelection(getGameState(), receivedCommand,
+			PlayerChoiceMode.DWARFEN_WISDOM);
+		if (!selection.isPresent()) {
+			reject(receivedCommand, "this selection is not offered to this coach");
+			return StepCommandStatus.UNHANDLED_COMMAND;
+		}
+		selection.get().stream().map(game::getPlayerById).forEach(selectedPlayers::add);
+		game.setTurnMode(TurnMode.DWARFEN_WISDOM);
+		return StepCommandStatus.EXECUTE_STEP;
 	}
 
 	private void executeStep() {
@@ -174,7 +192,10 @@ public class StepDwarfenWisdom extends AbstractStep {
 				}
 			} else {
 				Team actingTeam = game.getTeamById(state.teamId);
-				UtilServerInducementUse.useInducement(getGameState(), actingTeam, selectedInducementType, 1);
+				if (!UtilServerInducementUse.useInducement(getGameState(), actingTeam, selectedInducementType, 1)) {
+					leave(game);
+					return;
+				}
 				for (Player<?> player : actingTeam.getPlayers()) {
 					FieldCoordinate fieldCoordinate = game.getFieldModel().getPlayerCoordinate(player);
 					if (FieldCoordinateBounds.FIELD.isInBounds(fieldCoordinate)) {
