@@ -133,25 +133,24 @@ public class StepInitBlocking extends AbstractPlayerActionStep {
 			switch (pReceivedCommand.getId()) {
 				case CLIENT_BLOCK:
 					ClientCommandBlock blockCommand = (ClientCommandBlock) pReceivedCommand.getCommand();
+					String defenderId = blockCommand.getDefenderId();
 					// a block kind selection (Ball & Chain) is for the player that has been hit, who may not be the blitz target
-					if (blockCommandValidator.isValid(getGameState(), blockCommand)
-						&& (isBlockKindSelection(blockCommand.getDefenderId())
-						|| blitzTargetValidator.isValid(getGameState(), blockCommand))) {
-						if (!blockTargetService.canUseAttack(game, blockCommand)
-							|| (!isBlockKindSelection(blockCommand.getDefenderId())
-							&& !blockTargetService.isValidTarget(game, blockCommand.getDefenderId()))) {
-							reject(pReceivedCommand, "illegal block target or kind of attack");
-							break;
-						}
-						if ((fMultiBlockDefenderId == null) || !fMultiBlockDefenderId.equals(blockCommand.getDefenderId())) {
-							fBlockDefenderId = blockCommand.getDefenderId();
-							fUsingStab = blockCommand.isUsingStab();
-							usingChainsaw = blockCommand.isUsingChainsaw();
-							usingVomit = blockCommand.isUsingVomit();
-							usingBreatheFire = blockCommand.isUsingBreatheFire();
-							usingChomp = blockCommand.isUsingChomp();
-							commandStatus = StepCommandStatus.EXECUTE_STEP;
-						}
+					boolean validDefender = isBlockKindSelection(defenderId)
+						|| (blitzTargetValidator.isValid(getGameState(), blockCommand)
+						&& blockTargetService.isValidTarget(game, defenderId));
+					if (!blockCommandValidator.isValid(getGameState(), blockCommand) || !validDefender
+						|| !blockTargetService.canUseAttack(game, blockCommand)) {
+						reject(pReceivedCommand, "illegal block target or kind of attack");
+						break;
+					}
+					if ((fMultiBlockDefenderId == null) || !fMultiBlockDefenderId.equals(defenderId)) {
+						fBlockDefenderId = defenderId;
+						fUsingStab = blockCommand.isUsingStab();
+						usingChainsaw = blockCommand.isUsingChainsaw();
+						usingVomit = blockCommand.isUsingVomit();
+						usingBreatheFire = blockCommand.isUsingBreatheFire();
+						usingChomp = blockCommand.isUsingChomp();
+						commandStatus = StepCommandStatus.EXECUTE_STEP;
 					}
 					break;
 				case CLIENT_USE_SKILL:
