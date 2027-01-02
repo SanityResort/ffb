@@ -52,7 +52,6 @@ import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.StepParameterSet;
 import com.fumbbl.ffb.server.step.bb2025.shared.StallingExtension;
-import com.fumbbl.ffb.server.util.OfferedSkillService;
 import com.fumbbl.ffb.server.util.ReRollRequest;
 import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerPlayerMove;
@@ -214,7 +213,7 @@ public class StepJump extends AbstractStepWithReRoll {
 		return pendingFreeSkill != null && pendingFreeSkill.equals(skill)
 			&& game.getActingPlayer().getPlayerId() != null
 			&& game.getActingPlayer().getPlayerId().equals(command.getPlayerId())
-			&& command.getPlayerId().equals(new OfferedSkillService().offeringPlayerId(game, skill));
+			&& command.getPlayerId().equals(offeredSkillService.offeringPlayerId(game, skill));
 	}
 
 	/**
@@ -232,7 +231,6 @@ public class StepJump extends AbstractStepWithReRoll {
 		Game game = getGameState().getGame();
 		ActingPlayer actingPlayer = game.getActingPlayer();
 		Player<?> player = actingPlayer.getPlayer();
-		OfferedSkillService offeredSkillService = new OfferedSkillService();
 		if (player == null || command.getReRolledAction() != ReRolledActions.JUMP
 			|| !player.getId().equals(command.getPlayerId())
 			|| !offeredSkillService.isOfferedModifierOption(game, player.getId(), ReRolledActions.JUMP, roll,

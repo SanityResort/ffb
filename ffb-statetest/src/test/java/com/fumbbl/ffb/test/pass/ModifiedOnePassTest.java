@@ -81,7 +81,7 @@ class ModifiedOnePassTest {
 	void throwTeamMateWithModifiedOneIsStillFumble() {
 		GameState state = buildState("Throw Team-Mate");
 		StepEngine.start(state);
-		StepEngine.respond(state, Commands.selectPlayer("thrower", PlayerAction.THROW_TEAM_MATE));
+		StepEngine.respond(state, Commands.selectPlayer("thrower", PlayerAction.THROW_TEAM_MATE_MOVE));
 		StepEngine.respond(state, Commands.pickUpTeamMate("thrower", "stunty"));
 		TestRolls.on(state).general(2, 6);
 
@@ -105,6 +105,7 @@ class ModifiedOnePassTest {
 	private void pass(GameState state, PlayerAction action, int... rolls) {
 		TestRolls.on(state).general(rolls);
 		StepEngine.start(state);
+		StepEngine.respond(state, Commands.selectPlayer("thrower", PlayerAction.PASS_MOVE));
 		StepEngine.respond(state, Commands.selectPlayer("thrower", action));
 		StepEngine.respond(state, Commands.pass("thrower", SHORT_PASS_TARGET));
 	}

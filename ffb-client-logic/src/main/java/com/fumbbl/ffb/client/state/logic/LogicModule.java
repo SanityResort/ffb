@@ -22,15 +22,12 @@ import com.fumbbl.ffb.mechanics.TtmMechanic;
 import com.fumbbl.ffb.model.ActingPlayer;
 import com.fumbbl.ffb.model.FieldModel;
 import com.fumbbl.ffb.model.Game;
-import com.fumbbl.ffb.model.Keyword;
 import com.fumbbl.ffb.model.Player;
 import com.fumbbl.ffb.model.Team;
 import com.fumbbl.ffb.model.TurnData;
 import com.fumbbl.ffb.model.property.ISkillProperty;
 import com.fumbbl.ffb.model.property.NamedProperties;
 import com.fumbbl.ffb.model.skill.Skill;
-import com.fumbbl.ffb.option.GameOptionId;
-import com.fumbbl.ffb.option.UtilGameOption;
 import com.fumbbl.ffb.util.ArrayTool;
 import com.fumbbl.ffb.util.UtilCards;
 import com.fumbbl.ffb.util.UtilPlayer;
@@ -355,19 +352,6 @@ public abstract class LogicModule {
 			&& player.hasSkillProperty(NamedProperties.enableThrowBombAction));
 	}
 
-	public boolean isSecureTheBallActionAvailable(Player<?> player) {
-		Game game = client.getGame();
-		FieldModel fieldModel = game.getFieldModel();
-		FieldCoordinate ballCoordinate = fieldModel.getBallCoordinate();
-		Player<?>[] opponents =
-			UtilPlayer.findPlayersWithTackleZonesTwoSquaresAway(game, game.getTeamAway(), ballCoordinate);
-
-		return fieldModel.isBallInPlay() && fieldModel.isBallMoving() && isTurnActionAvailable(player, PlayerAction.SECURE_THE_BALL)
-			&& !player.hasSkillProperty(NamedProperties.preventSecureTheBallAction)
-			&& !player.getPosition().getKeywords().contains(Keyword.BIG_GUY)
-			&& !ArrayTool.isProvided(opponents);
-	}
-
 	/**
 	 * Checks the once per turn limit of an action the player wants to declare, e.g. whether the blitz of this turn is
 	 * still unused.
@@ -441,18 +425,6 @@ public abstract class LogicModule {
 			&& (UtilPlayer.isBallAvailable(game, player) || treacherousAvailable) && (playerState != null)
 			&& (playerState.isAbleToMove() || (UtilPlayer.hasBall(game, player) || treacherousAvailable))
 			&& !player.hasSkillProperty(NamedProperties.preventRegularPassAction));
-	}
-
-	public boolean isPuntActionAvailable(Player<?> player, boolean treacherousAvailable) {
-		Game game = client.getGame();
-		PlayerState playerState = game.getFieldModel().getPlayerState(player);
-		return (isTurnActionAvailable(player, PlayerAction.PUNT_MOVE)
-			&& player.hasSkillProperty(NamedProperties.canPunt)
-			&& (UtilPlayer.isBallAvailable(game, player) || treacherousAvailable) && (playerState != null)
-			&& (playerState.isAbleToMove() || (UtilPlayer.hasBall(game, player) || treacherousAvailable))
-			&& (!(playerState.getBase() == PlayerState.PRONE) ||
-			UtilGameOption.isOptionEnabled(game, GameOptionId.ALLOW_SPECIAL_ACTIONS_FROM_PRONE))
-			&& !player.hasSkillProperty(NamedProperties.preventPuntAction));
 	}
 
 	public boolean isHandOverActionAvailable(Player<?> player, boolean treacherousAvailable) {
@@ -778,35 +750,9 @@ public abstract class LogicModule {
 	}
 
 
-	public boolean isSpecialBlockActionAvailable(Player<?> player, PlayerState playerState) {
-		Game game = client.getGame();
-		GameMechanic mechanic =
-			(GameMechanic) game.getFactory(FactoryType.Factory.MECHANIC).forName(Mechanic.Type.GAME.name());
-		if ((playerState != null) && !player.hasSkillProperty(NamedProperties.preventRegularBlockAction)
-			&& mechanic.isBlockActionAllowed(game.getTurnMode())
-			&& (playerState.getBase() != PlayerState.PRONE)
-		) {
-			FieldCoordinate playerCoordinate = game.getFieldModel().getPlayerCoordinate(player);
-			int blockablePlayers =
-				UtilPlayer.findAdjacentBlockablePlayers(game, game.getTeamAway(), playerCoordinate).length;
-			return (blockablePlayers > 0);
-		}
-		return false;
-	}
-
 	public boolean isChompAvailable(Player<?> player, Player<?> target) {
 		Game game = client.getGame();
 		return canChomp(player) && game.getFieldModel().notChomped(player, target);
-	}
-
-	public boolean isChompAvailable(Player<?> player) {
-		Game game = client.getGame();
-		FieldCoordinate playerCoordinate = game.getFieldModel().getPlayerCoordinate(player);
-		if (canChomp(player)) {
-			return Arrays.stream(UtilPlayer.findAdjacentBlockablePlayers(game, game.getTeamAway(), playerCoordinate))
-				.anyMatch(target -> game.getFieldModel().notChomped(player, target));
-		}
-		return false;
 	}
 
 	private boolean canChomp(Player<?> player) {

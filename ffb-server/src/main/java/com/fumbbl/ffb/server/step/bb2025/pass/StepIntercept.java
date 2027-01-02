@@ -44,7 +44,6 @@ import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.StepParameterSet;
 import com.fumbbl.ffb.server.step.mixed.pass.state.PassState;
-import com.fumbbl.ffb.server.util.OfferedSkillService;
 import com.fumbbl.ffb.server.util.ReRollRequest;
 import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerReRoll;
@@ -164,7 +163,7 @@ public final class StepIntercept extends AbstractStepWithReRoll {
 		Skill skill = command.getInterceptionSkill();
 		return skill == null
 			|| (skill.equals(((DialogInterceptionParameter) game.getDialogParameter()).getInterceptionSkill())
-			&& new OfferedSkillService().hasUnused(game, interceptor, skill));
+			&& offeredSkillService.hasUnused(game, interceptor, skill));
 	}
 
 	/**
@@ -178,7 +177,6 @@ public final class StepIntercept extends AbstractStepWithReRoll {
 		Game game = getGameState().getGame();
 		PassState state = getGameState().getPassState();
 		Player<?> interceptor = state != null ? game.getPlayerById(state.getInterceptorId()) : null;
-		OfferedSkillService offeredSkillService = new OfferedSkillService();
 		if (!awaitingRescue || interceptor == null || easyIntercept(interceptor)
 			|| command.getReRolledAction() != ReRolledActions.INTERCEPTION
 			|| !interceptor.getId().equals(command.getPlayerId())

@@ -30,7 +30,6 @@ import com.fumbbl.ffb.server.step.StepId;
 import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.StepParameterSet;
-import com.fumbbl.ffb.server.util.OfferedSkillService;
 import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerReRoll;
 import com.fumbbl.ffb.util.StringTool;
@@ -101,7 +100,6 @@ public final class StepJumpUp extends AbstractStepWithReRoll {
 			case CLIENT_RE_ROLL_MODIFIER_CHOICE:
 				ClientCommandReRollModifierChoice choice = (ClientCommandReRollModifierChoice) receivedCommand.getCommand();
 				Player<?> player = game.getActingPlayer().getPlayer();
-				OfferedSkillService offeredSkillService = new OfferedSkillService();
 				if (!state.awaitingRescue || player == null || choice.getReRolledAction() != ReRolledActions.JUMP_UP
 					|| !player.getId().equals(choice.getPlayerId())
 					|| !offeredSkillService.isOfferedModifierOption(game, player.getId(), ReRolledActions.JUMP_UP, state.roll,
@@ -144,7 +142,6 @@ public final class StepJumpUp extends AbstractStepWithReRoll {
 			return false;
 		}
 		Game game = getGameState().getGame();
-		OfferedSkillService offeredSkillService = new OfferedSkillService();
 		return offeredSkillService.isOffered(game, skill)
 			&& offeredSkillService.hasUnused(game, game.getActingPlayer().getPlayer(), skill);
 	}

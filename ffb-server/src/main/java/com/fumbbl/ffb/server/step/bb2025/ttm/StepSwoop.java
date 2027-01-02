@@ -37,7 +37,6 @@ import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.StepParameterSet;
 import com.fumbbl.ffb.server.step.UtilServerSteps;
-import com.fumbbl.ffb.server.util.OfferedSkillService;
 import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerGame;
 import com.fumbbl.ffb.server.util.UtilServerPlayerSwoop;
@@ -211,7 +210,7 @@ public class StepSwoop extends AbstractStep {
 	 */
 	private boolean isSkillChoiceAllowed(ReceivedCommand receivedCommand, ClientCommandUseSkill useSkill) {
 		return state.usingSwoop == null
-			&& new OfferedSkillService().isOffered(getGameState().getGame(), useSkill.getSkill())
+			&& offeredSkillService.isOffered(getGameState().getGame(), useSkill.getSkill())
 			&& UtilServerSteps.checkCommandIsFromCurrentPlayer(getGameState(), receivedCommand);
 	}
 

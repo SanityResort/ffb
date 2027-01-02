@@ -20,7 +20,6 @@ import com.fumbbl.ffb.net.commands.ClientCommandUseSkill;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.net.ReceivedCommand;
-import com.fumbbl.ffb.server.util.OfferedSkillService;
 import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.util.UtilCards;
 
@@ -88,7 +87,6 @@ public abstract class AbstractStepWithReRoll extends AbstractStep implements Has
 	 */
 	private boolean isSingleDieReRollSkillAvailable(ClientCommandUseSkill commandUseSkill) {
 		Game game = getGameState().getGame();
-		OfferedSkillService offeredSkillService = new OfferedSkillService();
 		String playerId = offeredSkillService.offeringPlayerId(game, commandUseSkill.getSkill());
 		return playerId != null && playerId.equals(commandUseSkill.getPlayerId())
 			&& offeredSkillService.hasUnused(game, game.getPlayerById(playerId), commandUseSkill.getSkill());

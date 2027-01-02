@@ -24,7 +24,6 @@ import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.UtilServerSteps;
 import com.fumbbl.ffb.server.step.generator.SequenceGenerator;
 import com.fumbbl.ffb.server.step.generator.common.Inducement;
-import com.fumbbl.ffb.server.util.RejectedCommandLogger;
 import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerGame;
 import com.fumbbl.ffb.server.util.bb2025.KickoffCoordinateService;
@@ -39,6 +38,7 @@ import com.fumbbl.ffb.server.util.bb2025.KickoffCoordinateService;
 @RulesCollection(RulesCollection.Rules.BB2025)
 public final class StepKickoff extends AbstractStep {
 
+	private final KickoffCoordinateService kickoffCoordinateService = new KickoffCoordinateService();
 	private FieldCoordinate fKickoffStartCoordinate;
 
 	public StepKickoff(GameState pGameState) {
@@ -81,7 +81,7 @@ public final class StepKickoff extends AbstractStep {
 	 */
 	private boolean acceptKickoff(ReceivedCommand receivedCommand) {
 		if (!UtilServerSteps.checkCommandIsFromCurrentPlayer(getGameState(), receivedCommand)) {
-			new RejectedCommandLogger().log(this, receivedCommand, "sender is not the kicking coach");
+			reject(receivedCommand, "sender is not the kicking coach");
 			return false;
 		}
 		Game game = getGameState().getGame();
@@ -89,8 +89,8 @@ public final class StepKickoff extends AbstractStep {
 		if (!game.isHomePlaying()) {
 			target = FieldCoordinate.transform(target);
 		}
-		if (!new KickoffCoordinateService().isLegalTarget(game, target)) {
-			new RejectedCommandLogger().log(this, receivedCommand, "target " + target + " is not in the receiving half");
+		if (!kickoffCoordinateService.isLegalTarget(game, target)) {
+			reject(receivedCommand, "target " + target + " is not in the receiving half");
 			return false;
 		}
 		fKickoffStartCoordinate = target;

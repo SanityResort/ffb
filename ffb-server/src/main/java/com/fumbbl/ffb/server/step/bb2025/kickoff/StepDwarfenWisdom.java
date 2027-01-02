@@ -32,7 +32,6 @@ import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.mechanic.SetupMechanic;
 import com.fumbbl.ffb.server.net.ReceivedCommand;
-import com.fumbbl.ffb.server.step.EndTurnCommandValidator;
 import com.fumbbl.ffb.server.step.AbstractStep;
 import com.fumbbl.ffb.server.step.StepAction;
 import com.fumbbl.ffb.server.step.StepCommandStatus;
@@ -114,7 +113,7 @@ public class StepDwarfenWisdom extends AbstractStep {
 					}
 					break;
 				case CLIENT_END_TURN:
-					if (new EndTurnCommandValidator().isValid(getGameState(), pReceivedCommand, TurnMode.DWARFEN_WISDOM)) {
+					if (endTurnCommandValidator.isValid(getGameState(), pReceivedCommand, TurnMode.DWARFEN_WISDOM)) {
 						setPlayerCoordinates(((ClientCommandEndTurn) pReceivedCommand.getCommand()).getPlayerCoordinates());
 						state.endTurn = true;
 						commandStatus = StepCommandStatus.EXECUTE_STEP;

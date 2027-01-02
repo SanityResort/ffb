@@ -71,7 +71,6 @@ import com.fumbbl.ffb.server.step.generator.QuickBite;
 import com.fumbbl.ffb.server.step.generator.SequenceGenerator;
 import com.fumbbl.ffb.server.step.generator.SpikedBallApo;
 import com.fumbbl.ffb.server.step.mixed.pass.state.PassState;
-import com.fumbbl.ffb.server.util.OfferedSkillService;
 import com.fumbbl.ffb.server.util.ReRollRequest;
 import com.fumbbl.ffb.server.util.UtilServerCards;
 import com.fumbbl.ffb.server.util.UtilServerCatchScatterThrowIn;
@@ -243,7 +242,6 @@ public class StepCatchScatterThrowIn extends AbstractStepWithReRoll {
 	private boolean handleModifierChoice(ClientCommandReRollModifierChoice command) {
 		Game game = getGameState().getGame();
 		Player<?> catcher = game.getPlayerById(fCatcherId);
-		OfferedSkillService offeredSkillService = new OfferedSkillService();
 		if (!awaitingRescue || catcher == null || command.getReRolledAction() != ReRolledActions.CATCH
 			|| !catcher.getId().equals(command.getPlayerId())
 			|| !offeredSkillService.isOfferedModifierOption(game, catcher.getId(), ReRolledActions.CATCH, roll,
@@ -277,7 +275,7 @@ public class StepCatchScatterThrowIn extends AbstractStepWithReRoll {
 		return passState != null && passState.getUsingBlastIt() == null
 			&& actingPlayer.getPlayerAction() == PlayerAction.HAIL_MARY_PASS
 			&& skill.equals(UtilCards.getUnusedSkillWithProperty(actingPlayer, NamedProperties.grantsCatchBonusToReceiver))
-			&& new OfferedSkillService().isOffered(game, skill);
+			&& offeredSkillService.isOffered(game, skill);
 	}
 
 	/**
@@ -289,7 +287,7 @@ public class StepCatchScatterThrowIn extends AbstractStepWithReRoll {
 		Player<?> catcher = game.getPlayerById(fCatcherId);
 		if (getReRolledAction() != ReRolledActions.CATCH || reRollUsed || fCatchScatterThrowInMode == null ||
 			skill.getRerollSource(ReRolledActions.CATCH) == null
-			|| !UtilCards.hasSkill(catcher, skill) || !new OfferedSkillService().isOffered(game, skill)) {
+			|| !UtilCards.hasSkill(catcher, skill) || !offeredSkillService.isOffered(game, skill)) {
 			return false;
 		}
 		GameOptionBoolean catchForBombs = (GameOptionBoolean) game.getOptions()

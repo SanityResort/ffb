@@ -64,7 +64,7 @@ class RightStuffModifierChoiceTest {
 
 	private void throwTeamMate(GameState state, int landingRoll, int... followUpRolls) {
 		StepEngine.start(state);
-		StepEngine.respond(state, Commands.selectPlayer("thrower", PlayerAction.THROW_TEAM_MATE));
+		StepEngine.respond(state, Commands.selectPlayer("thrower", PlayerAction.THROW_TEAM_MATE_MOVE));
 		StepEngine.respond(state, Commands.pickUpTeamMate("thrower", "stunty"));
 		TestRolls.on(state).general(6, landingRoll).general(followUpRolls);
 		TestRolls.on(state).direction("east", "east", "east");
@@ -142,7 +142,7 @@ class RightStuffModifierChoiceTest {
 
 	private StepRightStuff landing(GameState state, boolean usingSwoop) {
 		StepEngine.start(state);
-		StepEngine.respond(state, Commands.selectPlayer("thrower", PlayerAction.THROW_TEAM_MATE));
+		StepEngine.respond(state, Commands.selectPlayer("thrower", PlayerAction.THROW_TEAM_MATE_MOVE));
 		StepRightStuff step = new StepRightStuff(state);
 		StepParameterSet parameters = new StepParameterSet();
 		parameters.add(new StepParameter(StepParameterKey.GOTO_LABEL_ON_SUCCESS, "success"));

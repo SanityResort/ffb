@@ -1,4 +1,4 @@
-package com.fumbbl.ffb.server.step.mixed;
+package com.fumbbl.ffb.server.step.bb2025;
 
 import com.eclipsesource.json.JsonObject;
 import com.eclipsesource.json.JsonValue;
@@ -33,14 +33,15 @@ import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.StepParameterSet;
 import com.fumbbl.ffb.server.util.UtilServerInjury;
 import com.fumbbl.ffb.server.util.UtilServerReRoll;
+import com.fumbbl.ffb.server.util.bb2025.ActionTargetService;
 import com.fumbbl.ffb.util.UtilCards;
 
 import java.util.Arrays;
 
-@RulesCollection(RulesCollection.Rules.BB2020)
 @RulesCollection(RulesCollection.Rules.BB2025)
 public class StepThrowKeg extends AbstractStepWithReRoll {
 
+	private final ActionTargetService actionTargetService = new ActionTargetService();
 	private String playerId;
 	private int roll;
 
@@ -97,6 +98,9 @@ public class StepThrowKeg extends AbstractStepWithReRoll {
 					return;
 				}
 			} else {
+				if (!actionTargetService.canThrowKeg(game, playerId)) {
+					return;
+				}
 				actingPlayer.markSkillUsed(skill);
 			}
 

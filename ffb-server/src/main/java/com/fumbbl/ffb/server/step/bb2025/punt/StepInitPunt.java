@@ -13,6 +13,7 @@ import com.fumbbl.ffb.json.UtilJson;
 import com.fumbbl.ffb.model.ActingPlayer;
 import com.fumbbl.ffb.model.FieldModel;
 import com.fumbbl.ffb.model.Game;
+import com.fumbbl.ffb.model.Player;
 import com.fumbbl.ffb.model.property.NamedProperties;
 import com.fumbbl.ffb.model.skill.Skill;
 import com.fumbbl.ffb.net.commands.ClientCommandActingPlayer;
@@ -21,7 +22,6 @@ import com.fumbbl.ffb.net.commands.ClientCommandPuntToCrowd;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.net.ReceivedCommand;
-import com.fumbbl.ffb.server.step.AbstractStep;
 import com.fumbbl.ffb.server.step.StepAction;
 import com.fumbbl.ffb.server.step.StepCommandStatus;
 import com.fumbbl.ffb.server.step.StepId;
@@ -29,11 +29,12 @@ import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.StepParameterSet;
 import com.fumbbl.ffb.server.step.UtilServerSteps;
+import com.fumbbl.ffb.server.step.bb2025.AbstractPlayerActionStep;
 import com.fumbbl.ffb.server.step.bb2025.shared.DeclaredActionChange;
 import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.util.StringTool;
 import com.fumbbl.ffb.util.UtilCards;
-import com.fumbbl.ffb.util.bb2025.TurnActionLimitService;
+import com.fumbbl.ffb.util.UtilPlayer;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -42,13 +43,12 @@ import java.util.List;
 import java.util.Set;
 
 @RulesCollection(RulesCollection.Rules.BB2025)
-public class StepInitPunt extends AbstractStep {
+public class StepInitPunt extends AbstractPlayerActionStep {
 
 	private boolean endPlayerAction, endTurn;
 	private String goToLabelOnEnd;
 	private FieldCoordinate coordinateTo;
 	private Boolean puntToCrowd;
-	private final TurnActionLimitService turnActionLimitService = new TurnActionLimitService();
 	private final DeclaredActionChange declaredActionChange = new DeclaredActionChange();
 
 	public StepInitPunt(GameState pGameState) {
@@ -75,10 +75,11 @@ public class StepInitPunt extends AbstractStep {
 	@Override
 	public StepCommandStatus handleCommand(ReceivedCommand pReceivedCommand) {
 		StepCommandStatus commandStatus = super.handleCommand(pReceivedCommand);
-		if (commandStatus == StepCommandStatus.UNHANDLED_COMMAND) {
+		if (commandStatus == StepCommandStatus.UNHANDLED_COMMAND
+			&& UtilServerSteps.checkCommandIsFromCurrentPlayer(getGameState(), pReceivedCommand)) {
 			switch (pReceivedCommand.getId()) {
 				case CLIENT_END_TURN:
-					if (UtilServerSteps.checkCommandIsFromCurrentPlayer(getGameState(), pReceivedCommand)) {
+					if (endTurnCommandValidator.isValid(getGameState(), pReceivedCommand)) {
 						endTurn = true;
 						commandStatus = StepCommandStatus.EXECUTE_STEP;
 					}
@@ -86,17 +87,17 @@ public class StepInitPunt extends AbstractStep {
 				case CLIENT_ACTING_PLAYER:
 					ClientCommandActingPlayer actingPlayerCommand = (ClientCommandActingPlayer) pReceivedCommand.getCommand();
 					// after rolling for Squig Rage the punt may be changed into a different action before choosing a direction
-					if (UtilServerSteps.checkCommandIsFromCurrentPlayer(getGameState(), pReceivedCommand)
-						&& declaredActionChange.isRequested(getGameState().getGame(), actingPlayerCommand)) {
+					if (declaredActionChange.isRequested(getGameState().getGame(), actingPlayerCommand)) {
 						declaredActionChange.returnToActionSelection(this);
 						commandStatus = StepCommandStatus.SKIP_STEP;
 						break;
 					}
 					if (StringTool.isProvided(actingPlayerCommand.getPlayerId())) {
 						Game game = getGameState().getGame();
-						if (!turnActionLimitService.isActionAvailable(game, game.getPlayerById(actingPlayerCommand.getPlayerId()),
+						if (!playerActionChangeService.isAllowed(game, actingPlayerCommand)
+							|| !turnActionLimitService.isActionAvailable(game, game.getPlayerById(actingPlayerCommand.getPlayerId()),
 							actingPlayerCommand.getPlayerAction())) {
-							commandStatus = StepCommandStatus.SKIP_STEP;
+							reject(pReceivedCommand, "action can not be changed to " + actingPlayerCommand.getPlayerAction());
 							break;
 						}
 						UtilServerSteps.changePlayerAction(this, actingPlayerCommand.getPlayerId(),
@@ -109,16 +110,30 @@ public class StepInitPunt extends AbstractStep {
 				case CLIENT_FIELD_COORDINATE:
 					ClientCommandFieldCoordinate commandFieldCoordinate =
 						(ClientCommandFieldCoordinate) pReceivedCommand.getCommand();
-					if (UtilServerSteps.checkCommandIsFromHomePlayer(getGameState(), pReceivedCommand)) {
-						coordinateTo = commandFieldCoordinate.getFieldCoordinate();
-					} else {
-						coordinateTo = commandFieldCoordinate.getFieldCoordinate().transform();
+					FieldCoordinate requestedCoordinate = commandFieldCoordinate.getFieldCoordinate();
+					if (requestedCoordinate != null
+						&& !UtilServerSteps.checkCommandIsFromHomePlayer(getGameState(), pReceivedCommand)) {
+						requestedCoordinate = requestedCoordinate.transform();
 					}
+					if (isAskingForCrowd()) {
+						reject(pReceivedCommand, "punt square can not be selected before deciding about punting to the crowd");
+						break;
+					}
+					if (!isPuntSquare(requestedCoordinate)) {
+						reject(pReceivedCommand, "illegal punt square");
+						break;
+					}
+					coordinateTo = requestedCoordinate;
 					commandStatus = StepCommandStatus.EXECUTE_STEP;
 					break;
 				case CLIENT_PUNT_TO_CROWD:
+					if (!isAskingForCrowd()) {
+						reject(pReceivedCommand, "punting to the crowd has not been offered");
+						break;
+					}
 					ClientCommandPuntToCrowd clientCommandPuntToCrowd = (ClientCommandPuntToCrowd) pReceivedCommand.getCommand();
 					puntToCrowd = clientCommandPuntToCrowd.isPuntToCrowd();
+					UtilServerDialog.hideDialog(getGameState());
 					commandStatus = StepCommandStatus.EXECUTE_STEP;
 					break;
 				default:
@@ -132,6 +147,17 @@ public class StepInitPunt extends AbstractStep {
 		return commandStatus;
 	}
 
+
+	private boolean isAskingForCrowd() {
+		return getGameState().getGame().getDialogParameter() instanceof DialogPuntToCrowdParameter;
+	}
+
+	private boolean isPuntSquare(FieldCoordinate coordinate) {
+		Game game = getGameState().getGame();
+		Player<?> punter = game.getActingPlayer().getPlayer();
+		return punter != null && coordinate != null && UtilPlayer.hasBall(game, punter)
+			&& findPuntSquares(game.getFieldModel().getPlayerCoordinate(punter)).contains(coordinate);
+	}
 
 	@Override
 	public void start() {
@@ -154,7 +180,8 @@ public class StepInitPunt extends AbstractStep {
 		} else if (endPlayerAction) {
 			publishParameter(new StepParameter(StepParameterKey.END_PLAYER_ACTION, true));
 			getResult().setNextAction(StepAction.GOTO_LABEL, goToLabelOnEnd);
-		} else if (actingPlayer.getPlayerAction() == PlayerAction.PUNT && skill != null) {
+		} else if (actingPlayer.getPlayerAction() == PlayerAction.PUNT && skill != null
+			&& UtilPlayer.hasBall(game, actingPlayer.getPlayer())) {
 			if (puntToCrowd == null
 				&& !FieldCoordinateBounds.SIDELINE_LOWER.isInBounds(playerCoordinate)
 				&& !FieldCoordinateBounds.SIDELINE_UPPER.isInBounds(playerCoordinate)
@@ -216,7 +243,7 @@ public class StepInitPunt extends AbstractStep {
 	}
 
 	@Override
-	public AbstractStep initFrom(IFactorySource source, JsonValue jsonValue) {
+	public StepInitPunt initFrom(IFactorySource source, JsonValue jsonValue) {
 		super.initFrom(source, jsonValue);
 		JsonObject jsonObject = UtilJson.toJsonObject(jsonValue);
 		endPlayerAction = IServerJsonOption.END_PLAYER_ACTION.getFrom(source, jsonObject);

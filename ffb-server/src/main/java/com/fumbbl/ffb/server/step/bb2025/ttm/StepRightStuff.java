@@ -51,7 +51,6 @@ import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.StepParameterSet;
 import com.fumbbl.ffb.server.step.UtilServerSteps;
-import com.fumbbl.ffb.server.util.OfferedSkillService;
 import com.fumbbl.ffb.server.util.ReRollRequest;
 import com.fumbbl.ffb.server.util.UtilServerInjury;
 import com.fumbbl.ffb.server.util.UtilServerReRoll;
@@ -202,7 +201,6 @@ public final class StepRightStuff extends AbstractStepWithReRoll {
 			|| skill.getRerollSource(ReRolledActions.RIGHT_STUFF) == null) {
 			return false;
 		}
-		OfferedSkillService offeredSkillService = new OfferedSkillService();
 		return thrownPlayer.getId().equals(offeredSkillService.offeringPlayerId(game, skill))
 			&& offeredSkillService.hasUnused(game, thrownPlayer, skill);
 	}
@@ -217,7 +215,6 @@ public final class StepRightStuff extends AbstractStepWithReRoll {
 	private boolean handleModifierChoice(ClientCommandReRollModifierChoice command) {
 		Game game = getGameState().getGame();
 		Player<?> thrownPlayer = game.getPlayerById(fThrownPlayerId);
-		OfferedSkillService offeredSkillService = new OfferedSkillService();
 		if (!awaitingRescue || thrownPlayer == null || command.getReRolledAction() != ReRolledActions.RIGHT_STUFF
 			|| !thrownPlayer.getId().equals(command.getPlayerId())
 			|| !offeredSkillService.isOfferedModifierOption(game, thrownPlayer.getId(), ReRolledActions.RIGHT_STUFF,
