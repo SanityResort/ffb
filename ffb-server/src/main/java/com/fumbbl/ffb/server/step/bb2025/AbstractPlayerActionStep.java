@@ -1,5 +1,7 @@
 package com.fumbbl.ffb.server.step.bb2025;
 
+import com.fumbbl.ffb.model.Game;
+import com.fumbbl.ffb.net.commands.ClientCommandBlock;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.step.AbstractStep;
 import com.fumbbl.ffb.server.step.StepAction;
@@ -28,5 +30,17 @@ public abstract class AbstractPlayerActionStep extends AbstractStep {
 
 	protected AbstractPlayerActionStep(GameState gameState, StepAction defaultStepResult) {
 		super(gameState, defaultStepResult);
+	}
+
+	/**
+	 * @return true if the acting player may perform the requested block, which has to be made against the declared target
+	 * during a blitz
+	 */
+	protected boolean isBlockAllowed(ClientCommandBlock blockCommand) {
+		Game game = getGameState().getGame();
+		return blockCommandValidator.isValid(getGameState(), blockCommand)
+			&& blitzTargetValidator.isValid(getGameState(), blockCommand)
+			&& blockTargetService.isValidTarget(game, blockCommand.getDefenderId())
+			&& blockTargetService.canUseAttack(game, blockCommand);
 	}
 }

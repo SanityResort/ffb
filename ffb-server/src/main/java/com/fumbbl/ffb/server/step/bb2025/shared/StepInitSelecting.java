@@ -297,27 +297,23 @@ public final class StepInitSelecting extends AbstractPlayerActionStep {
 					break;
 				case CLIENT_BLOCK:
 					ClientCommandBlock blockCommand = (ClientCommandBlock) pReceivedCommand.getCommand();
-					if (blockCommandValidator.isValid(getGameState(), blockCommand)
-						&& blitzTargetValidator.isValid(getGameState(), blockCommand)) {
-						if (!blockTargetService.isValidTarget(game, blockCommand.getDefenderId())
-							|| !blockTargetService.canUseAttack(game, blockCommand)) {
-							reject(pReceivedCommand, "illegal block target or kind of attack");
-							break;
-						}
-						publishParameter(new StepParameter(StepParameterKey.BLOCK_DEFENDER_ID, blockCommand.getDefenderId()));
-						publishParameter(new StepParameter(StepParameterKey.USING_STAB, blockCommand.isUsingStab()));
-						publishParameter(new StepParameter(StepParameterKey.USING_CHAINSAW, blockCommand.isUsingChainsaw()));
-						publishParameter(new StepParameter(StepParameterKey.USING_VOMIT, blockCommand.isUsingVomit()));
-						publishParameter(new StepParameter(StepParameterKey.USING_BREATHE_FIRE, blockCommand.isUsingBreatheFire()));
-						publishParameter(new StepParameter(StepParameterKey.USING_CHOMP, blockCommand.isUsingChomp()));
-						publishParameter(new StepParameter(StepParameterKey.USE_ALTERNATE_LABEL, true));
-						if (targetSelectionState != null) {
-							fDispatchPlayerAction = PlayerAction.BLITZ;
-						} else {
-							fDispatchPlayerAction = PlayerAction.BLOCK;
-						}
-						commandStatus = StepCommandStatus.EXECUTE_STEP;
+					if (!isBlockAllowed(blockCommand)) {
+						reject(pReceivedCommand, "illegal block target or kind of attack");
+						break;
 					}
+					publishParameter(new StepParameter(StepParameterKey.BLOCK_DEFENDER_ID, blockCommand.getDefenderId()));
+					publishParameter(new StepParameter(StepParameterKey.USING_STAB, blockCommand.isUsingStab()));
+					publishParameter(new StepParameter(StepParameterKey.USING_CHAINSAW, blockCommand.isUsingChainsaw()));
+					publishParameter(new StepParameter(StepParameterKey.USING_VOMIT, blockCommand.isUsingVomit()));
+					publishParameter(new StepParameter(StepParameterKey.USING_BREATHE_FIRE, blockCommand.isUsingBreatheFire()));
+					publishParameter(new StepParameter(StepParameterKey.USING_CHOMP, blockCommand.isUsingChomp()));
+					publishParameter(new StepParameter(StepParameterKey.USE_ALTERNATE_LABEL, true));
+					if (targetSelectionState != null) {
+						fDispatchPlayerAction = PlayerAction.BLITZ;
+					} else {
+						fDispatchPlayerAction = PlayerAction.BLOCK;
+					}
+					commandStatus = StepCommandStatus.EXECUTE_STEP;
 					break;
 				case CLIENT_GAZE:
 					ClientCommandGaze gazeCommand = (ClientCommandGaze) pReceivedCommand.getCommand();

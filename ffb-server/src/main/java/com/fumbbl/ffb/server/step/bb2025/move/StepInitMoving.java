@@ -180,25 +180,20 @@ public class StepInitMoving extends AbstractPlayerActionStep {
 					break;
 				case CLIENT_BLOCK:
 					ClientCommandBlock blockCommand = (ClientCommandBlock) pReceivedCommand.getCommand();
-					if (blockCommandValidator.isValid(getGameState(), blockCommand)
-						&& blitzTargetValidator.isValid(getGameState(), blockCommand)) {
-						if ((actingPlayer.getPlayerAction() == PlayerAction.BLITZ_MOVE ||
-							actingPlayer.getPlayerAction() == PlayerAction.KICK_EM_BLITZ) && !actingPlayer.hasBlocked()
-							|| actingPlayer.getPlayerAction() == PlayerAction.PUTRID_REGURGITATION_BLITZ) {
-							if (!blockTargetService.isValidTarget(game, blockCommand.getDefenderId())
-								|| !blockTargetService.canUseAttack(game, blockCommand)) {
-								reject(pReceivedCommand, "illegal block target or kind of attack");
-								break;
-							}
-							if (actingPlayer.getPlayerAction() == PlayerAction.KICK_EM_BLITZ) {
-								commandStatus = dispatchPlayerAction(PlayerAction.KICK_EM_BLITZ);
-							} else {
-								commandStatus = dispatchPlayerAction(PlayerAction.BLITZ);
-							}
-							publishParameter(new StepParameter(StepParameterKey.USING_CHAINSAW, blockCommand.isUsingChainsaw()));
-							publishParameter(new StepParameter(StepParameterKey.USING_VOMIT, blockCommand.isUsingVomit()));
-						}
+					boolean mayBlock = actingPlayer.getPlayerAction() == PlayerAction.PUTRID_REGURGITATION_BLITZ
+						|| ((actingPlayer.getPlayerAction() == PlayerAction.BLITZ_MOVE
+						|| actingPlayer.getPlayerAction() == PlayerAction.KICK_EM_BLITZ) && !actingPlayer.hasBlocked());
+					if (!mayBlock || !isBlockAllowed(blockCommand)) {
+						reject(pReceivedCommand, "illegal block target or kind of attack");
+						break;
 					}
+					if (actingPlayer.getPlayerAction() == PlayerAction.KICK_EM_BLITZ) {
+						commandStatus = dispatchPlayerAction(PlayerAction.KICK_EM_BLITZ);
+					} else {
+						commandStatus = dispatchPlayerAction(PlayerAction.BLITZ);
+					}
+					publishParameter(new StepParameter(StepParameterKey.USING_CHAINSAW, blockCommand.isUsingChainsaw()));
+					publishParameter(new StepParameter(StepParameterKey.USING_VOMIT, blockCommand.isUsingVomit()));
 					break;
 				case CLIENT_FOUL:
 					ClientCommandFoul foulCommand = (ClientCommandFoul) pReceivedCommand.getCommand();
