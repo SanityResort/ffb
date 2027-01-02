@@ -4,6 +4,8 @@ import com.fumbbl.ffb.ReRollSource;
 import com.fumbbl.ffb.ReRollSources;
 import com.fumbbl.ffb.ReRolledActions;
 import com.fumbbl.ffb.dialog.DialogBlockRollPropertiesParameter;
+import com.fumbbl.ffb.model.property.NamedProperties;
+import com.fumbbl.ffb.model.skill.Skill;
 import com.fumbbl.ffb.net.NetCommand;
 import com.fumbbl.ffb.net.commands.ClientCommandUseBrawler;
 import com.fumbbl.ffb.net.commands.ClientCommandUseConsummateReRollForBlock;
@@ -13,6 +15,7 @@ import com.fumbbl.ffb.net.commands.ClientCommandUseProReRollForBlock;
 import com.fumbbl.ffb.net.commands.ClientCommandUseReRoll;
 import com.fumbbl.ffb.net.commands.ClientCommandUseSingleBlockDieReRoll;
 import com.fumbbl.ffb.server.step.StepId;
+import com.fumbbl.ffb.server.util.bb2025.BlockDiceSelectionService;
 import com.fumbbl.ffb.test.Commands;
 import com.fumbbl.ffb.test.TestRolls;
 import org.junit.jupiter.api.Test;
@@ -21,6 +24,7 @@ import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BlockRollValidationTest extends BlockCommandTestBase {
 
@@ -168,6 +172,32 @@ class BlockRollValidationTest extends BlockCommandTestBase {
 
 		attacker(Commands.blockChoice(0));
 		assertEquals(1, game.getTurnDataHome().getReRolls());
+	}
+
+	@Test
+	void sourcesForASingleBlockDieAreFoundByTheirSkillProperty() throws Exception {
+		setUp(STRONGER, skills());
+		BlockDiceSelectionService service = new BlockDiceSelectionService();
+
+		for (ReRollSource source : Arrays.asList(ReRollSources.LORD_OF_CHAOS, ReRollSources.UNSTOPPABLE_MOMENTUM,
+			ReRollSources.WOODLAND_FURY, ReRollSources.WORKING_IN_TANDEM)) {
+			assertTrue(service.isSingleBlockDieSource(game, source), source.getName(game));
+		}
+		for (ReRollSource source : Arrays.asList(ReRollSources.TEAM_RE_ROLL, ReRollSources.PRO, ReRollSources.BRAWLER,
+			ReRollSources.SAVAGE_BLOW, ReRollSources.HALFLING_LUCK)) {
+			assertFalse(service.isSingleBlockDieSource(game, source), source.getName(game));
+		}
+		assertFalse(service.isSingleBlockDieSource(game, null));
+	}
+
+	@Test
+	void everySkillWithASourceForASingleBlockDieHasTheProperty() throws Exception {
+		setUp(STRONGER, skills());
+
+		for (Skill skill : game.getRules().getSkillFactory().getSkills()) {
+			assertEquals(skill.getRerollSource(ReRolledActions.SINGLE_BLOCK_DIE) != null,
+				skill.hasSkillProperty(NamedProperties.canRerollSingleBlockDie), skill.getName());
+		}
 	}
 
 	private ClientCommandUseReRoll reRoll(ReRollSource source) {

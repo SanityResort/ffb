@@ -22,6 +22,7 @@ public class WoodlandFury extends Skill {
 
 	@Override
 	public void postConstruct() {
+		registerProperty(NamedProperties.canRerollSingleBlockDie);
 		registerProperty(NamedProperties.canRerollSingleBlockDieWhenWouldBeKnockedDown);
 		registerRerollSource(ReRolledActions.SINGLE_BLOCK_DIE, ReRollSources.WOODLAND_FURY);
 	}

@@ -61,12 +61,10 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -83,9 +81,6 @@ import java.util.stream.Collectors;
 public class StepBlockRoll extends AbstractStepWithReRoll {
 
 	private static final String INVALID_DICE = "selected dice are not part of the block roll";
-	private static final Set<ReRollSource> SINGLE_BLOCK_DIE_SOURCES = Collections.unmodifiableSet(new HashSet<>(
-		Arrays.asList(ReRollSources.UNSTOPPABLE_MOMENTUM, ReRollSources.LORD_OF_CHAOS, ReRollSources.WORKING_IN_TANDEM,
-			ReRollSources.WOODLAND_FURY)));
 
 	private final BlockDiceSelectionService blockDiceSelectionService = new BlockDiceSelectionService();
 	private final DialogAddresseeService dialogAddresseeService = new DialogAddresseeService();
@@ -170,7 +165,7 @@ public class StepBlockRoll extends AbstractStepWithReRoll {
 				case CLIENT_USE_SINGLE_BLOCK_DIE_RE_ROLL:
 					ClientCommandUseSingleBlockDieReRoll commandUseSkill =
 						(ClientCommandUseSingleBlockDieReRoll) pReceivedCommand.getCommand();
-					if (!SINGLE_BLOCK_DIE_SOURCES.contains(commandUseSkill.getReRollSource())) {
+					if (!blockDiceSelectionService.isSingleBlockDieSource(getGameState().getGame(), commandUseSkill.getReRollSource())) {
 						reject(pReceivedCommand, "re-roll source does not re-roll a single block die");
 					} else if (acceptsReRoll(pReceivedCommand, commandUseSkill.getReRollSource(), commandUseSkill.getDieIndex())) {
 						dieIndex = commandUseSkill.getDieIndex();
@@ -351,7 +346,7 @@ public class StepBlockRoll extends AbstractStepWithReRoll {
 				new ReportBlockReRoll(reRolledWithPro, actingPlayer.getPlayerId(), getReRollSource()));
 			fBlockRoll = Arrays.copyOf(fBlockRoll, fBlockRoll.length);
 			fBlockRoll[dieIndex] = reRolledWithPro[0];
-		} else if (SINGLE_BLOCK_DIE_SOURCES.contains(getReRollSource())) {
+		} else if (blockDiceSelectionService.isSingleBlockDieSource(getGameState().getGame(), getReRollSource())) {
 			if (dieIndex >= 0) {
 				int rerolledDie = getGameState().getDiceRoller().rollBlockDice(1)[0];
 				getResult().addReport(

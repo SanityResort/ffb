@@ -85,8 +85,6 @@ import static com.fumbbl.ffb.server.step.StepParameter.from;
 public class StepBlockRollMultiple extends AbstractStep {
 
 	private static final String INVALID_DICE = "selected dice are not valid for the block roll";
-	private static final Set<ReRollSource> SINGLE_BLOCK_DIE_SOURCES = Collections.unmodifiableSet(new HashSet<>(
-		Arrays.asList(ReRollSources.LORD_OF_CHAOS, ReRollSources.WORKING_IN_TANDEM, ReRollSources.WOODLAND_FURY)));
 
 	private final BlockDiceSelectionService blockDiceSelectionService = new BlockDiceSelectionService();
 	private final DialogAddresseeService dialogAddresseeService = new DialogAddresseeService();
@@ -258,7 +256,7 @@ public class StepBlockRollMultiple extends AbstractStep {
 		boolean validDice = true;
 		if (usesProIndex(reRollSource)) {
 			validDice = blockDiceSelectionService.isPartOfRoll(command.getProIndex(), roll.getBlockRoll());
-		} else if (SINGLE_BLOCK_DIE_SOURCES.contains(reRollSource)) {
+		} else if (blockDiceSelectionService.isSingleBlockDieSource(getGameState().getGame(), reRollSource)) {
 			if (roll.getNrOfDice() == 1 && !ArrayTool.isProvided(diceIndexes)) {
 				// the client does not name the die for every source if there is only one
 				diceIndexes = new int[]{0};

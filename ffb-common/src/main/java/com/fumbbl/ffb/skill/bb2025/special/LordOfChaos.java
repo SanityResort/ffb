@@ -21,6 +21,7 @@ public class LordOfChaos extends Skill {
 
 	@Override
 	public void postConstruct() {
+		registerProperty(NamedProperties.canRerollSingleBlockDie);
 		registerProperty(NamedProperties.canRerollSingleBlockDieOncePerPeriod);
 		registerRerollSource(ReRolledActions.SINGLE_BLOCK_DIE, ReRollSources.LORD_OF_CHAOS);
 	}
