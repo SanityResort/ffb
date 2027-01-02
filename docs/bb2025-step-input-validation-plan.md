@@ -1,6 +1,6 @@
 # BB2025: Server-Side Validation of Client Input in Steps
 
-Status: **in progress**. WP0, WP1, WP2, WP4 and 12.1 are done, WP5, WP6 and WP10 are partly covered by other changes. See the checklist in §5.1.
+Status: **in progress**. WP0, WP1, WP2, WP4, WP9 and 12.1 are done, WP5, WP6 and WP10 are partly covered by other changes. See the checklist in §5.1.
 Scope: **BB2025 only** for steps. `bb2016` and `bb2020` keep their current behaviour (see §3.1).
 The command handlers in WP12 are not ruleset specific and are fixed for all rulesets.
 Basis: audit of all server steps that accept client commands, done by code reading at commit `4a0f9d4`,
@@ -64,9 +64,9 @@ Behaviour changes apply to BB2025 only. Per `AGENTS.md`:
 
   | Shared today | Classes |
   |---|---|
-  | `COMMON` (`step/action`, `step/phase`) | `StepDivingTackle`, `StepDauntless`, `StepDumpOff`, `StepJuggernaut`, `StepWrestle`, `StepCoinChoice`, `StepReceiveChoice` |
+  | `COMMON` (`step/action`, `step/phase`) | `StepDivingTackle`, `StepDauntless`, `StepDumpOff`, `StepJuggernaut`, `StepWrestle` |
   | `mixed` (BB2020 + BB2025) steps | `StepTentacles`, `StepInitPassing`, `StepAnimalSavagery`, `StepPickMeUp`, `StepUnchannelledFury`, `StepThrowKeg`, `StepDoubleStrength` |
-  | Already split | `StepQuickBite`, `StepFirstMoveFuriousOutburst` |
+  | Already split | `StepQuickBite`, `StepFirstMoveFuriousOutburst`, `StepCoinChoice`, `StepReceiveChoice` |
   | `mixed` behaviours | `IndomitableBehaviour`, `BlindRageBehaviour` |
 
   When a step is duplicated, the BB2025 behaviours that hook into it must be re-pointed to the new class:
@@ -204,8 +204,20 @@ Update this list in the pull request that implements a row. Entries are in the o
     second time while the skill is being resolved.
   - 4.19: `StepDoubleStrength` is split into `bb2020` and `bb2025` versions.
   - 4.20: older saves do not know whether the attacker rolled, the roll counts as not made then.
-- [ ] **WP9** Setup and kickoff events: 9.1 – 9.16 (**next**)
-- [ ] **WP10** Pre-game, inducements, end of game: 10.1 – 10.10
+- [x] **WP9** Setup and kickoff events: 9.1 – 9.16. Tests: `SetupValidationTest`, `KickoffEventValidationTest`,
+  `PlacementValidationTest`, `KickoffDecisionValidationTest`, `SetupCoordinateServiceTest`, `SetupCommandServiceTest`,
+  `KickoffEventMoveServiceTest`, `TouchbackServiceTest` (`ffb-statetest`)
+  - The steps placing players share the super class `AbstractSetupStep`, which holds the services.
+  - 9.2: entries that are not legal are left out, the setup still ends if the remaining ones are valid. Players may swap
+    squares. A player whose place in the reserves is taken gets the next free one.
+  - 9.4: only loading is replaced. Saving, deleting and listing still use `UtilServerSetup` after the sender was checked.
+    Players without a legal square in a saved setup are put into the reserves.
+  - 9.5: the original squares of the open players are stored with the step, as the client returns a player to their
+    square before selecting another one. They are added with the first move if an older save does not have them.
+  - 9.8: no snapshot of all players, moves of players who were not selected are ignored when they are sent.
+  - 9.10: no additional state, players who were on the pitch already are inactive during swarming.
+  - 9.15: `StepKickoffScatterRoll` uses `acceptsSkillAnswer`, so skill and player have to match the dialog as well.
+- [ ] **WP10** Pre-game, inducements, end of game: 10.1 – 10.10 (**next**)
   - [x] 10.1 `StepBuyInducements` checks sender, team and phase
 - [ ] **WP3** Movement: 3.1 – 3.9
   - Added since the audit: the Arm Bar choice in `StepJump` is compared with the dialog, but not with the sender. Cover

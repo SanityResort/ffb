@@ -56,6 +56,17 @@ public class ChangeList {
 			.addBugfix("Pile Driver: The server did not verify that the fouled player was knocked down by the block")
 			.addBugfix("Indomitable: The skill was used even if the coach declined to use it during a multiple block")
 			.addBugfix("Saboteur: The failed roll of the blocking player was repeated if the blocked player could use Saboteur as well")
+			.addBugfix("Setup: The server did not verify that players were placed by their own coach, that they are available and that the square is in their own half or the reserves")
+			.addBugfix("Setup: The opponent could load, save and delete the saved setups of the active coach")
+			.addBugfix("High Kick: The server did not verify that only one open player was moved and that they were placed under the ball")
+			.addBugfix("Quick Snap: The server did not verify that the players were moved by their own coach, are open and only moved once to an adjacent square. Ignored moves were counted")
+			.addBugfix("Charge and Solid Defence: The server did not verify the number of selected players and that only those were set up again")
+			.addBugfix("Swarming: The server did not verify that only Linemen from the reserves were placed")
+			.addBugfix("Dwarfen Wisdom: The server did not verify that only the selected players were set up again, the number of players could be rolled again")
+			.addBugfix("Touchback: The server did not verify that the ball was given to a player able to hold it by the receiving coach")
+			.addBugfix("Coin toss: The server did not verify that the decisions were made by the correct coach")
+			.addBugfix("Kick: The opponent could decide about using the skill")
+			.addBugfix("Overtime: The server did not verify that the kickoff result was selected by the kicking coach and is one of those offered")
 );
 
 		versions.add(new VersionChangeList("3.7.0")

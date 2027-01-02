@@ -12,20 +12,26 @@ import com.fumbbl.ffb.inducement.InducementPhase;
 import com.fumbbl.ffb.json.UtilJson;
 import com.fumbbl.ffb.mechanics.Mechanic;
 import com.fumbbl.ffb.model.Game;
-import com.fumbbl.ffb.net.commands.*;
+import com.fumbbl.ffb.net.commands.ClientCommandTeamSetupDelete;
+import com.fumbbl.ffb.net.commands.ClientCommandTeamSetupLoad;
+import com.fumbbl.ffb.net.commands.ClientCommandTeamSetupSave;
 import com.fumbbl.ffb.server.GameState;
 import com.fumbbl.ffb.server.IServerJsonOption;
 import com.fumbbl.ffb.server.factory.SequenceGeneratorFactory;
 import com.fumbbl.ffb.server.mechanic.SetupMechanic;
 import com.fumbbl.ffb.server.net.ReceivedCommand;
-import com.fumbbl.ffb.server.step.*;
+import com.fumbbl.ffb.server.step.StepAction;
+import com.fumbbl.ffb.server.step.StepCommandStatus;
+import com.fumbbl.ffb.server.step.StepId;
+import com.fumbbl.ffb.server.step.UtilServerSteps;
 import com.fumbbl.ffb.server.step.generator.SequenceGenerator;
 import com.fumbbl.ffb.server.step.generator.common.Inducement;
 import com.fumbbl.ffb.server.util.UtilServerSetup;
+import com.fumbbl.ffb.util.StringTool;
 import com.fumbbl.ffb.util.UtilBox;
 
 @RulesCollection(RulesCollection.Rules.BB2025)
-public final class StepSetup extends AbstractStep {
+public final class StepSetup extends AbstractSetupStep {
 
 	private boolean fEndSetup;
 
@@ -48,30 +54,16 @@ public final class StepSetup extends AbstractStep {
 		if (commandStatus == StepCommandStatus.UNHANDLED_COMMAND) {
 			switch (pReceivedCommand.getId()) {
 				case CLIENT_TEAM_SETUP_LOAD:
-					ClientCommandTeamSetupLoad loadSetupCommand = (ClientCommandTeamSetupLoad) pReceivedCommand.getCommand();
-					UtilServerSetup.loadTeamSetup(getGameState(), loadSetupCommand.getSetupName());
-					commandStatus = StepCommandStatus.SKIP_STEP;
-					break;
 				case CLIENT_TEAM_SETUP_SAVE:
-					ClientCommandTeamSetupSave saveSetupCommand = (ClientCommandTeamSetupSave) pReceivedCommand.getCommand();
-					UtilServerSetup.saveTeamSetup(getGameState(), saveSetupCommand.getSetupName(),
-						saveSetupCommand.getPlayerNumbers(), saveSetupCommand.getPlayerCoordinates());
-					commandStatus = StepCommandStatus.SKIP_STEP;
-					break;
 				case CLIENT_TEAM_SETUP_DELETE:
-					ClientCommandTeamSetupDelete deleteSetupCommand = (ClientCommandTeamSetupDelete) pReceivedCommand.getCommand();
-					UtilServerSetup.deleteTeamSetup(getGameState(), deleteSetupCommand.getSetupName());
-					commandStatus = StepCommandStatus.SKIP_STEP;
+					commandStatus = handleSavedSetups(pReceivedCommand);
 					break;
 				case CLIENT_SETUP_PLAYER:
-					ClientCommandSetupPlayer setupPlayerCommand = (ClientCommandSetupPlayer) pReceivedCommand.getCommand();
-					UtilServerSetup.setupPlayer(getGameState(), setupPlayerCommand.getPlayerId(),
-						setupPlayerCommand.getCoordinate());
-					commandStatus = StepCommandStatus.SKIP_STEP;
+					commandStatus = setupPlayer(pReceivedCommand, player -> true);
 					break;
 				case CLIENT_END_TURN:
 					if (endTurnCommandValidator.isValid(getGameState(), pReceivedCommand, TurnMode.SETUP)) {
-						setPlayerCoordinates(((ClientCommandEndTurn) pReceivedCommand.getCommand()).getPlayerCoordinates());
+						applyPlayerCoordinates(pReceivedCommand, player -> true);
 						fEndSetup = true;
 						commandStatus = StepCommandStatus.EXECUTE_STEP;
 					}
@@ -84,6 +76,38 @@ public final class StepSetup extends AbstractStep {
 			executeStep();
 		}
 		return commandStatus;
+	}
+
+	private StepCommandStatus handleSavedSetups(ReceivedCommand receivedCommand) {
+		if (!UtilServerSteps.checkCommandIsFromCurrentPlayer(getGameState(), receivedCommand)) {
+			reject(receivedCommand, "not sent by the active coach");
+			return StepCommandStatus.UNHANDLED_COMMAND;
+		}
+		switch (receivedCommand.getId()) {
+			case CLIENT_TEAM_SETUP_LOAD:
+				String setupName = ((ClientCommandTeamSetupLoad) receivedCommand.getCommand()).getSetupName();
+				if (StringTool.isProvided(setupName)) {
+					setupCommandService.loadTeamSetup(getGameState(), setupName);
+				} else {
+					// without a name the client asks for the list of all setups
+					UtilServerSetup.loadTeamSetup(getGameState(), null);
+				}
+				break;
+			case CLIENT_TEAM_SETUP_SAVE:
+				ClientCommandTeamSetupSave saveSetupCommand = (ClientCommandTeamSetupSave) receivedCommand.getCommand();
+				if (saveSetupCommand.getPlayerNumbers().length != saveSetupCommand.getPlayerCoordinates().length) {
+					reject(receivedCommand, "number of players and coordinates is different");
+					return StepCommandStatus.UNHANDLED_COMMAND;
+				}
+				UtilServerSetup.saveTeamSetup(getGameState(), saveSetupCommand.getSetupName(),
+					saveSetupCommand.getPlayerNumbers(), saveSetupCommand.getPlayerCoordinates());
+				break;
+			default:
+				ClientCommandTeamSetupDelete deleteSetupCommand = (ClientCommandTeamSetupDelete) receivedCommand.getCommand();
+				UtilServerSetup.deleteTeamSetup(getGameState(), deleteSetupCommand.getSetupName());
+				break;
+		}
+		return StepCommandStatus.SKIP_STEP;
 	}
 
 	private void executeStep() {

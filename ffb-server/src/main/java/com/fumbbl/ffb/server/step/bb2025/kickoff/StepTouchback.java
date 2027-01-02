@@ -26,6 +26,8 @@ import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.UtilServerSteps;
 import com.fumbbl.ffb.server.util.UtilServerDialog;
+import com.fumbbl.ffb.server.util.bb2025.SetupCoordinateService;
+import com.fumbbl.ffb.server.util.bb2025.TouchbackService;
 
 /**
  * Step in kickoff sequence to handle touchback.
@@ -38,6 +40,9 @@ import com.fumbbl.ffb.server.util.UtilServerDialog;
  */
 @RulesCollection(RulesCollection.Rules.BB2025)
 public final class StepTouchback extends AbstractStep {
+
+	private final SetupCoordinateService setupCoordinateService = new SetupCoordinateService();
+	private final TouchbackService touchbackService = new TouchbackService();
 
 	private boolean fTouchback;
 	private FieldCoordinate fTouchbackCoordinate;
@@ -62,13 +67,7 @@ public final class StepTouchback extends AbstractStep {
 		if (commandStatus == StepCommandStatus.UNHANDLED_COMMAND) {
 			switch (pReceivedCommand.getId()) {
 				case CLIENT_TOUCHBACK:
-					ClientCommandTouchback touchbackCommand = (ClientCommandTouchback) pReceivedCommand.getCommand();
-					if (UtilServerSteps.checkCommandIsFromHomePlayer(getGameState(), pReceivedCommand)) {
-						fTouchbackCoordinate = touchbackCommand.getBallCoordinate();
-					} else {
-						fTouchbackCoordinate = touchbackCommand.getBallCoordinate().transform();
-					}
-					commandStatus = StepCommandStatus.EXECUTE_STEP;
+					commandStatus = handleTouchback(pReceivedCommand);
 					break;
 				default:
 					break;
@@ -78,6 +77,27 @@ public final class StepTouchback extends AbstractStep {
 			executeStep();
 		}
 		return commandStatus;
+	}
+
+	private StepCommandStatus handleTouchback(ReceivedCommand receivedCommand) {
+		Game game = getGameState().getGame();
+		if (!fTouchback || fTouchbackCoordinate != null) {
+			reject(receivedCommand, "no touchback is pending");
+			return StepCommandStatus.UNHANDLED_COMMAND;
+		}
+		if (!UtilServerSteps.checkCommandIsFromPassivePlayer(getGameState(), receivedCommand)) {
+			reject(receivedCommand, "not sent by the receiving coach");
+			return StepCommandStatus.UNHANDLED_COMMAND;
+		}
+		ClientCommandTouchback touchbackCommand = (ClientCommandTouchback) receivedCommand.getCommand();
+		FieldCoordinate coordinate = setupCoordinateService.toServerCoordinate(game,
+			game.getOtherTeam(game.getActingTeam()), touchbackCommand.getBallCoordinate());
+		if (!touchbackService.isLegalTarget(game, coordinate)) {
+			reject(receivedCommand, "the ball can not be placed on this square");
+			return StepCommandStatus.UNHANDLED_COMMAND;
+		}
+		fTouchbackCoordinate = coordinate;
+		return StepCommandStatus.EXECUTE_STEP;
 	}
 
 	@Override

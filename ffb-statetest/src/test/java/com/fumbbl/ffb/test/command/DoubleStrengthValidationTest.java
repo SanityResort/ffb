@@ -34,7 +34,7 @@ class DoubleStrengthValidationTest extends BlockCommandTestBase {
 		IStep step = doubleStrength(DEFENDER);
 
 		assertEquals(StepCommandStatus.EXECUTE_STEP,
-			send(step, useSkill(INDOMITABLE, false, ATTACKER), attackingCoach));
+			send(step, useSkill(INDOMITABLE, false, ATTACKER), homeCoach));
 
 		assertDone(step, 0);
 	}
@@ -43,11 +43,11 @@ class DoubleStrengthValidationTest extends BlockCommandTestBase {
 	void onlyTheActiveCoachUsesIndomitable() throws Exception {
 		IStep step = doubleStrength(DEFENDER);
 
-		assertIgnored(step, useSkill(INDOMITABLE, true, ATTACKER), defendingCoach);
-		assertIgnored(step, useSkill(INDOMITABLE, true, DEFENDER), attackingCoach);
-		assertIgnored(step, choice(DEFENDER), attackingCoach);
+		assertIgnored(step, useSkill(INDOMITABLE, true, ATTACKER), awayCoach);
+		assertIgnored(step, useSkill(INDOMITABLE, true, DEFENDER), homeCoach);
+		assertIgnored(step, choice(DEFENDER), homeCoach);
 
-		send(step, useSkill(INDOMITABLE, true, ATTACKER), attackingCoach);
+		send(step, useSkill(INDOMITABLE, true, ATTACKER), homeCoach);
 		assertDone(step, 1);
 	}
 
@@ -56,13 +56,13 @@ class DoubleStrengthValidationTest extends BlockCommandTestBase {
 		IStep step = doubleStrength(DEFENDER, OTHER_DEFENDER);
 		assertTrue(game.getDialogParameter() instanceof DialogPlayerChoiceParameter);
 
-		assertIgnored(step, choice(DEFENDER), defendingCoach);
-		assertIgnored(step, choice(ATTACKER), attackingCoach);
-		assertIgnored(step, choice(DEFENDER, OTHER_DEFENDER), attackingCoach);
-		assertIgnored(step, Commands.playerChoice(PlayerChoiceMode.FEED, game.getPlayerById(DEFENDER)), attackingCoach);
-		assertIgnored(step, useSkill(INDOMITABLE, true, ATTACKER), attackingCoach);
+		assertIgnored(step, choice(DEFENDER), awayCoach);
+		assertIgnored(step, choice(ATTACKER), homeCoach);
+		assertIgnored(step, choice(DEFENDER, OTHER_DEFENDER), homeCoach);
+		assertIgnored(step, Commands.playerChoice(PlayerChoiceMode.FEED, game.getPlayerById(DEFENDER)), homeCoach);
+		assertIgnored(step, useSkill(INDOMITABLE, true, ATTACKER), homeCoach);
 
-		send(step, choice(OTHER_DEFENDER), attackingCoach);
+		send(step, choice(OTHER_DEFENDER), homeCoach);
 		assertDone(step, 1);
 	}
 
@@ -70,7 +70,7 @@ class DoubleStrengthValidationTest extends BlockCommandTestBase {
 	void selectionOfATargetCanBeDeclined() throws Exception {
 		IStep step = doubleStrength(DEFENDER, OTHER_DEFENDER);
 
-		send(step, choice(), attackingCoach);
+		send(step, choice(), homeCoach);
 
 		assertDone(step, 0);
 	}
@@ -83,7 +83,7 @@ class DoubleStrengthValidationTest extends BlockCommandTestBase {
 		rule = "BB2020";
 		IStep step = doubleStrength(DEFENDER);
 		assertSame(com.fumbbl.ffb.server.step.bb2020.multiblock.StepDoubleStrength.class, step.getClass());
-		send(step, useSkill(INDOMITABLE, false, ATTACKER), attackingCoach);
+		send(step, useSkill(INDOMITABLE, false, ATTACKER), homeCoach);
 		// behaviour of the older ruleset is not changed
 		assertDone(step, 1);
 	}

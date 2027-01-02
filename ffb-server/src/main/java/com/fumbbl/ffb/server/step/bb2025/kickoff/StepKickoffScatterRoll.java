@@ -80,7 +80,8 @@ public final class StepKickoffScatterRoll extends AbstractStep {
 		if (commandStatus == StepCommandStatus.UNHANDLED_COMMAND) {
 			if (pReceivedCommand.getId() == NetCommandId.CLIENT_USE_SKILL) {
 				ClientCommandUseSkill skillUseCommand = (ClientCommandUseSkill) pReceivedCommand.getCommand();
-				if (skillUseCommand.getSkill().hasSkillProperty(NamedProperties.canReduceKickDistance)) {
+				if (commandValidationMechanic().acceptsSkillAnswer(this, skillUseCommand, pReceivedCommand.getSession())
+					&& skillUseCommand.getSkill().hasSkillProperty(NamedProperties.canReduceKickDistance)) {
 					fUseKickChoice = skillUseCommand.isSkillUsed();
 					if (fUseKickChoice) {
 						getResult().addReport(new ReportSkillUse(
