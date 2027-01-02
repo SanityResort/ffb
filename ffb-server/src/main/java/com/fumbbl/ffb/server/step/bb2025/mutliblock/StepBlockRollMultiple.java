@@ -6,6 +6,7 @@ import com.eclipsesource.json.JsonValue;
 import com.fumbbl.ffb.ApothecaryMode;
 import com.fumbbl.ffb.BlockResult;
 import com.fumbbl.ffb.FactoryType;
+import com.fumbbl.ffb.IDialogParameter;
 import com.fumbbl.ffb.PlayerState;
 import com.fumbbl.ffb.ReRollProperty;
 import com.fumbbl.ffb.ReRollSource;
@@ -54,11 +55,15 @@ import com.fumbbl.ffb.server.step.StepId;
 import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
 import com.fumbbl.ffb.server.step.StepParameterSet;
+import com.fumbbl.ffb.server.step.UtilServerSteps;
 import com.fumbbl.ffb.server.step.generator.Sequence;
 import com.fumbbl.ffb.server.util.ServerUtilBlock;
 import com.fumbbl.ffb.server.util.UtilServerDialog;
 import com.fumbbl.ffb.server.util.UtilServerGame;
 import com.fumbbl.ffb.server.util.UtilServerReRoll;
+import com.fumbbl.ffb.server.util.bb2025.BlockDiceSelectionService;
+import com.fumbbl.ffb.server.util.bb2025.DialogAddresseeService;
+import com.fumbbl.ffb.util.ArrayTool;
 import com.fumbbl.ffb.util.StringTool;
 import com.fumbbl.ffb.util.UtilCards;
 import com.fumbbl.ffb.util.UtilPlayer;
@@ -78,6 +83,12 @@ import static com.fumbbl.ffb.server.step.StepParameter.from;
 
 @RulesCollection(RulesCollection.Rules.BB2025)
 public class StepBlockRollMultiple extends AbstractStep {
+
+	private static final String INVALID_DICE = "selected dice are not valid for the block roll";
+
+	private final BlockDiceSelectionService blockDiceSelectionService = new BlockDiceSelectionService();
+	private final DialogAddresseeService dialogAddresseeService = new DialogAddresseeService();
+	private final ReRollSourceComposer reRollSourceComposer = new ReRollSourceComposer();
 
 	private State state = new State();
 	private final Set<StepParameterKey> parameterToConsume = new HashSet<>();
@@ -151,41 +162,26 @@ public class StepBlockRollMultiple extends AbstractStep {
 				case CLIENT_BLOCK_OR_RE_ROLL_CHOICE_FOR_TARGET:
 					ClientCommandBlockOrReRollChoiceForTarget command =
 						(ClientCommandBlockOrReRollChoiceForTarget) pReceivedCommand.getCommand();
-					// without a re-roll source the command is a block die choice, which can also come from the defender's dialog
-					if (command.getReRollSource() != null
-						&& !isReRollSourceOffered(ReRolledActions.BLOCK, command.getReRollSource(), command.getTargetId())) {
-						break;
+					if (command.getReRollSource() != null) {
+						stepCommandStatus = handleReRoll(pReceivedCommand, command);
+					} else if (command.getSelectedIndex() < 0) {
+						stepCommandStatus = handleDeclinedReRoll(pReceivedCommand, command.getTargetId());
+					} else {
+						stepCommandStatus = handleDieSelection(pReceivedCommand, command);
 					}
-					state.reRollSource = command.getReRollSource();
-					stepCommandStatus = StepCommandStatus.EXECUTE_STEP;
-
-					state.selectedTarget = command.getTargetId();
-					state.blockRolls.stream().filter(roll -> roll.getTargetId().equals(command.getTargetId()))
-						.findFirst().ifPresent(roll -> {
-							roll.setSelectedIndex(command.getSelectedIndex());
-							roll.setProIndex(command.getProIndex());
-							roll.setReRollDiceIndexes(command.getAnyDiceIndexes());
-						});
-
 					break;
 
 				case CLIENT_USE_BRAWLER:
 					ClientCommandUseBrawler brawlerCommand = (ClientCommandUseBrawler) pReceivedCommand.getCommand();
-					if (!isReRollSourceOffered(ReRolledActions.BLOCK, ReRollSources.BRAWLER, brawlerCommand.getTargetId())) {
-						break;
+					if (acceptsReRoll(pReceivedCommand, ReRollSources.BRAWLER, brawlerCommand.getTargetId())) {
+						stepCommandStatus = select(brawlerCommand.getTargetId(), ReRollSources.BRAWLER);
 					}
-					state.reRollSource = ReRollSources.BRAWLER;
-					state.selectedTarget = brawlerCommand.getTargetId();
-					stepCommandStatus = StepCommandStatus.EXECUTE_STEP;
 					break;
 				case CLIENT_USE_HATRED:
 					ClientCommandUseHatred hatredCommand = (ClientCommandUseHatred) pReceivedCommand.getCommand();
-					if (!isReRollSourceOffered(ReRolledActions.BLOCK, ReRollSources.HATRED, hatredCommand.getTargetId())) {
-						break;
+					if (acceptsReRoll(pReceivedCommand, ReRollSources.HATRED, hatredCommand.getTargetId())) {
+						stepCommandStatus = select(hatredCommand.getTargetId(), ReRollSources.HATRED);
 					}
-					state.reRollSource = ReRollSources.HATRED;
-					state.selectedTarget = hatredCommand.getTargetId();
-					stepCommandStatus = StepCommandStatus.EXECUTE_STEP;
 					break;
 				default:
 					break;
@@ -195,6 +191,105 @@ public class StepBlockRollMultiple extends AbstractStep {
 			executeStep();
 		}
 		return stepCommandStatus;
+	}
+
+	private StepCommandStatus select(String targetId, ReRollSource reRollSource) {
+		state.selectedTarget = targetId;
+		state.reRollSource = reRollSource;
+		return StepCommandStatus.EXECUTE_STEP;
+	}
+
+	private BlockRollProperties findRoll(String targetId) {
+		return state.blockRolls.stream().filter(roll -> roll.getTargetId().equals(targetId)).findFirst().orElse(null);
+	}
+
+	/**
+	 * The attacker selects the dice of their own rolls while they may still re-roll, the opponent selects the others
+	 * afterwards.
+	 */
+	private StepCommandStatus handleDieSelection(ReceivedCommand receivedCommand,
+		ClientCommandBlockOrReRollChoiceForTarget command) {
+		IDialogParameter dialog = getGameState().getGame().getDialogParameter();
+		boolean attackerAsked = dialog instanceof DialogReRollBlockForTargetsPropertiesParameter;
+		if (!attackerAsked && !(dialog instanceof DialogOpponentBlockSelectionPropertiesParameter)
+			|| !dialogAddresseeService.isFromAddressee(getGameState(), receivedCommand)) {
+			reject(receivedCommand, "this coach is not asked for a block result");
+			return StepCommandStatus.UNHANDLED_COMMAND;
+		}
+		BlockRollProperties roll = findRoll(command.getTargetId());
+		if (roll == null || !roll.needsSelection()) {
+			reject(receivedCommand, "no block result to select for this player");
+			return StepCommandStatus.UNHANDLED_COMMAND;
+		}
+		if (roll.isOwnChoice() != attackerAsked) {
+			reject(receivedCommand, "the other coach selects the block result for this player");
+			return StepCommandStatus.UNHANDLED_COMMAND;
+		}
+		if (!blockDiceSelectionService.isPartOfRoll(command.getSelectedIndex(), roll.getBlockRoll())) {
+			reject(receivedCommand, INVALID_DICE);
+			return StepCommandStatus.UNHANDLED_COMMAND;
+		}
+		roll.setSelectedIndex(command.getSelectedIndex());
+		return select(command.getTargetId(), null);
+	}
+
+	private StepCommandStatus handleDeclinedReRoll(ReceivedCommand receivedCommand, String targetId) {
+		if (!acceptsReRoll(receivedCommand, null, targetId)) {
+			return StepCommandStatus.UNHANDLED_COMMAND;
+		}
+		BlockRollProperties roll = findRoll(targetId);
+		if (roll == null || !roll.hasReRollsLeft()) {
+			reject(receivedCommand, "no re-roll to decline for this player");
+			return StepCommandStatus.UNHANDLED_COMMAND;
+		}
+		return select(targetId, null);
+	}
+
+	private StepCommandStatus handleReRoll(ReceivedCommand receivedCommand,
+		ClientCommandBlockOrReRollChoiceForTarget command) {
+		ReRollSource reRollSource = command.getReRollSource();
+		if (!acceptsReRoll(receivedCommand, reRollSource, command.getTargetId())) {
+			return StepCommandStatus.UNHANDLED_COMMAND;
+		}
+		BlockRollProperties roll = findRoll(command.getTargetId());
+		int[] diceIndexes = command.getAnyDiceIndexes();
+		boolean validDice = true;
+		if (usesProIndex(reRollSource)) {
+			validDice = blockDiceSelectionService.isPartOfRoll(command.getProIndex(), roll.getBlockRoll());
+		} else if (blockDiceSelectionService.isSingleBlockDieSource(getGameState().getGame(), reRollSource)) {
+			if (roll.getNrOfDice() == 1 && !ArrayTool.isProvided(diceIndexes)) {
+				// the client does not name the die for every source if there is only one
+				diceIndexes = new int[]{0};
+			}
+			validDice = blockDiceSelectionService.arePartOfRoll(diceIndexes, roll.getBlockRoll()) && diceIndexes.length == 1;
+		} else if (reRollSource == ReRollSources.SAVAGE_BLOW) {
+			validDice = blockDiceSelectionService.arePartOfRoll(diceIndexes, roll.getBlockRoll());
+		}
+		if (!validDice) {
+			reject(receivedCommand, INVALID_DICE);
+			return StepCommandStatus.UNHANDLED_COMMAND;
+		}
+		roll.setProIndex(command.getProIndex());
+		roll.setReRollDiceIndexes(diceIndexes != null ? diceIndexes : new int[0]);
+		return select(command.getTargetId(), reRollSource);
+	}
+
+	private boolean usesProIndex(ReRollSource reRollSource) {
+		ReRollSourceComposition composition = reRollSourceComposer.decompose(reRollSource);
+		return composition != null ? composition.isPro()
+			: reRollSource == getSingleDieReRollSource(getGameState().getGame().getActingPlayer());
+	}
+
+	private boolean acceptsReRoll(ReceivedCommand receivedCommand, ReRollSource reRollSource, String targetId) {
+		if (!UtilServerSteps.checkCommandIsFromCurrentPlayer(getGameState(), receivedCommand)) {
+			reject(receivedCommand, "only the active coach can re-roll the block dice");
+			return false;
+		}
+		if (!isReRollSourceOffered(ReRolledActions.BLOCK, reRollSource, targetId)) {
+			reject(receivedCommand, "re-roll source is not offered for this player");
+			return false;
+		}
+		return true;
 	}
 
 	@Override
@@ -392,7 +487,7 @@ public class StepBlockRollMultiple extends AbstractStep {
 
 	private void roll(BlockRollProperties roll, boolean reRolling, ActingPlayer actingPlayer, ReRollSource singleDieReRollSource) {
 		if (reRolling) {
-			ReRollSourceComposition composition = new ReRollSourceComposer().decompose(state.reRollSource);
+			ReRollSourceComposition composition = reRollSourceComposer.decompose(state.reRollSource);
 			if (composition != null && composition.isPro()) {
 				adjustRollForIndexedReRoll(roll, actingPlayer, NamedProperties.canRerollOncePerTurn,
 					new int[]{roll.getProIndex()});

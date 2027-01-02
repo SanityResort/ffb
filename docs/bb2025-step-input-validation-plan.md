@@ -1,6 +1,6 @@
 # BB2025: Server-Side Validation of Client Input in Steps
 
-Status: **in progress**. WP0, WP1, WP2 and 12.1 are done, WP5, WP6 and WP10 are partly covered by other changes. See the checklist in §5.1.
+Status: **in progress**. WP0, WP1, WP2, WP4 and 12.1 are done, WP5, WP6 and WP10 are partly covered by other changes. See the checklist in §5.1.
 Scope: **BB2025 only** for steps. `bb2016` and `bb2020` keep their current behaviour (see §3.1).
 The command handlers in WP12 are not ruleset specific and are fixed for all rulesets.
 Basis: audit of all server steps that accept client commands, done by code reading at commit `4a0f9d4`,
@@ -190,8 +190,21 @@ Update this list in the pull request that implements a row. Entries are in the o
     Older saves do not have it, the player is put down standing then.
   - 2.12: the player states of the targets are taken from the server, those in the command are ignored.
   - 2.15 / 2.16: the additional block die is ignored if the client would not offer it, e.g. when it makes no difference.
-- [ ] **WP4** Block sequence: 4.1 – 4.20 (**next**)
-- [ ] **WP9** Setup and kickoff events: 9.1 – 9.16
+- [x] **WP4** Block sequence: 4.1 – 4.20. Tests: `BlockRollValidationTest`, `BlockResolutionValidationTest`,
+  `MultipleBlockValidationTest`, `DoubleStrengthValidationTest` (`ffb-statetest`), `BlockDiceSelectionServiceTest`
+  - 4.1: the pushed player is the one standing in front of the selected square (found by its direction). `state.defender`
+    is not stored with the step, so it is missing after a game was loaded.
+  - 4.2, 4.10, 4.15 – 4.18: closed by 0.4 already, only tests were added and no class was split. No dialog ever offers
+    Dauntless itself, so its hook is not reached.
+  - 4.5: no additional flag, the re-rolled action is stored by the base class already.
+  - 4.6, 4.9: the dice are checked by `BlockDiceSelectionService`. The client does not name the die for some skills if
+    there is only one, the server uses that die then. Before, the skill was used up without a re-roll.
+  - 4.8: dropped, could not be reproduced. Every accepted command sets both fields.
+  - 4.13: the animation executes the step again with the command that selected the square, so that command is accepted a
+    second time while the skill is being resolved.
+  - 4.19: `StepDoubleStrength` is split into `bb2020` and `bb2025` versions.
+  - 4.20: older saves do not know whether the attacker rolled, the roll counts as not made then.
+- [ ] **WP9** Setup and kickoff events: 9.1 – 9.16 (**next**)
 - [ ] **WP10** Pre-game, inducements, end of game: 10.1 – 10.10
   - [x] 10.1 `StepBuyInducements` checks sender, team and phase
 - [ ] **WP3** Movement: 3.1 – 3.9

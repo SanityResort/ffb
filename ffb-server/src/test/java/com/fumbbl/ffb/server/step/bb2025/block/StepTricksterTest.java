@@ -2,21 +2,24 @@ package com.fumbbl.ffb.server.step.bb2025.block;
 
 import com.fumbbl.ffb.FieldCoordinate;
 import com.fumbbl.ffb.PlayerState;
+import com.fumbbl.ffb.TurnMode;
+import com.fumbbl.ffb.mechanics.Mechanic;
 import com.fumbbl.ffb.model.ActingPlayer;
 import com.fumbbl.ffb.model.FieldModel;
 import com.fumbbl.ffb.model.Game;
 import com.fumbbl.ffb.model.Player;
+import com.fumbbl.ffb.model.Team;
 import com.fumbbl.ffb.model.property.NamedProperties;
 import com.fumbbl.ffb.model.skill.Skill;
 import com.fumbbl.ffb.net.NetCommand;
 import com.fumbbl.ffb.net.commands.ClientCommandFieldCoordinate;
-import com.fumbbl.ffb.net.commands.ClientCommandPickUpChoice;
 import com.fumbbl.ffb.net.commands.ClientCommandUseSkill;
 import com.fumbbl.ffb.report.IReport;
 import com.fumbbl.ffb.report.bb2025.ReportChompRemoved;
 import com.fumbbl.ffb.server.DebugLog;
 import com.fumbbl.ffb.server.FantasyFootballServer;
 import com.fumbbl.ffb.server.GameState;
+import com.fumbbl.ffb.server.mechanic.CommandValidationMechanic;
 import com.fumbbl.ffb.server.net.ReceivedCommand;
 import com.fumbbl.ffb.server.step.StepParameter;
 import com.fumbbl.ffb.server.step.StepParameterKey;
@@ -67,6 +70,7 @@ class StepTricksterTest {
 	private MockedStatic<UtilServerGame> utilServerGame;
 
 	private StepTrickster step;
+	private TurnMode turnMode = TurnMode.REGULAR;
 
 	@BeforeEach
 	void setUp() {
@@ -87,6 +91,14 @@ class StepTricksterTest {
 
 		when(game.getFieldModel()).thenReturn(fieldModel);
 		when(game.getActingPlayer()).thenReturn(actingPlayer);
+		Team teamHome = mock(Team.class);
+		when(game.getTeamHome()).thenReturn(teamHome);
+		when(teamHome.hasPlayer(any())).thenReturn(true);
+		CommandValidationMechanic validationMechanic = mock(CommandValidationMechanic.class);
+		when(validationMechanic.acceptsSkillAnswer(any(), any(), any())).thenReturn(true);
+		when(game.getMechanic(Mechanic.Type.COMMAND_VALIDATION)).thenReturn(validationMechanic);
+		doAnswer(invocation -> turnMode = invocation.getArgument(0)).when(game).setTurnMode(any());
+		when(game.getTurnMode()).thenAnswer(invocation -> turnMode);
 
 		attacker = place("attacker", ATTACKER_POSITION, STANDING);
 		defender = place("defender", DEFENDER_POSITION, BLOCKED);
@@ -102,9 +114,7 @@ class StepTricksterTest {
 		utilServerSteps = mockStatic(UtilServerSteps.class);
 		serverUtilBlock = mockStatic(ServerUtilBlock.class);
 		utilServerGame = mockStatic(UtilServerGame.class);
-		utilServerSteps.when(() -> UtilServerSteps.checkCommandIsFromPassivePlayer(any(), any())).thenReturn(true);
-		utilServerSteps.when(() -> UtilServerSteps.checkCommandIsFromCurrentPlayer(any(), any())).thenReturn(true);
-		utilServerSteps.when(() -> UtilServerSteps.checkCommandIsFromAwayPlayer(any(), any())).thenReturn(false);
+		utilServerSteps.when(() -> UtilServerSteps.checkCommandIsFromPlayerTeam(any(), any(), any())).thenReturn(true);
 
 		step = new StepTrickster(gameState);
 		// skips the skill cancelling check
@@ -187,8 +197,8 @@ class StepTricksterTest {
 		step.start();
 		step.handleCommand(command(new ClientCommandUseSkill(trickster, true, defender.getId(), null, false)));
 		step.handleCommand(command(new ClientCommandFieldCoordinate(TRICKSTER_TARGET)));
-		// animation finished, step is executed again
-		step.handleCommand(command(new ClientCommandPickUpChoice(false)));
+		// the step is executed again with the same command after the animation was sent
+		step.handleCommand(command(new ClientCommandFieldCoordinate(TRICKSTER_TARGET)));
 	}
 
 	private ReceivedCommand command(NetCommand netCommand) {

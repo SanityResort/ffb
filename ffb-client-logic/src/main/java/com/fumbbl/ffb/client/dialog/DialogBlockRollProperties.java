@@ -544,14 +544,14 @@ public class DialogBlockRollProperties extends AbstractDialogBlock implements Ac
 				}
 				break;
 			case KeyEvent.VK_R:
-				if (singleDiePerActivationReRollSource != null) {
+				if (singleDiePerActivationReRollSource != null && fBlockDice.length >= 2) {
 					keyHandled = true;
 					fReRollSource = ReRollSources.PRO;
 					reRollIndexes.add(1);
 				}
 				break;
 			case KeyEvent.VK_E:
-				if (singleDiePerActivationReRollSource != null) {
+				if (singleDiePerActivationReRollSource != null && fBlockDice.length >= 3) {
 					keyHandled = true;
 					fReRollSource = ReRollSources.PRO;
 					reRollIndexes.add(2);
@@ -565,14 +565,14 @@ public class DialogBlockRollProperties extends AbstractDialogBlock implements Ac
 				}
 				break;
 			case KeyEvent.VK_O:
-				if (singleDieReRollSource != null) {
+				if (singleDieReRollSource != null && fBlockDice.length >= 2) {
 					keyHandled = true;
 					fReRollSource = singleDieReRollSource;
 					reRollIndexes.add(1);
 				}
 				break;
 			case KeyEvent.VK_M:
-				if (singleDieReRollSource != null) {
+				if (singleDieReRollSource != null && fBlockDice.length >= 3) {
 					keyHandled = true;
 					fReRollSource = singleDieReRollSource;
 					reRollIndexes.add(2);
@@ -586,14 +586,14 @@ public class DialogBlockRollProperties extends AbstractDialogBlock implements Ac
 				}
 				break;
 			case KeyEvent.VK_S:
-				if (singleBlockDieReRollSource != null) {
+				if (singleBlockDieReRollSource != null && fBlockDice.length >= 2) {
 					keyHandled = true;
 					fReRollSource = singleBlockDieReRollSource;
 					reRollIndexes.add(1);
 				}
 				break;
 			case KeyEvent.VK_A:
-				if (singleBlockDieReRollSource != null) {
+				if (singleBlockDieReRollSource != null && fBlockDice.length >= 3) {
 					keyHandled = true;
 					fReRollSource = singleBlockDieReRollSource;
 					reRollIndexes.add(2);

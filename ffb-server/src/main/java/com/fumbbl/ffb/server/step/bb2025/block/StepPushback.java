@@ -11,6 +11,7 @@ import com.fumbbl.ffb.Pushback;
 import com.fumbbl.ffb.PushbackMode;
 import com.fumbbl.ffb.PushbackSquare;
 import com.fumbbl.ffb.RulesCollection;
+import com.fumbbl.ffb.dialog.DialogSkillUseParameter;
 import com.fumbbl.ffb.factory.IFactorySource;
 import com.fumbbl.ffb.json.UtilJson;
 import com.fumbbl.ffb.model.FieldModel;
@@ -90,13 +91,11 @@ public class StepPushback extends AbstractStep {
 						pReceivedCommand.getSession(), state);
 					break;
 				case CLIENT_PUSHBACK:
-					ClientCommandPushback pushbackCommand = (ClientCommandPushback) pReceivedCommand.getCommand();
-					if (UtilServerSteps.checkCommandIsFromHomePlayer(getGameState(), pReceivedCommand)) {
-						state.pushbackStack.push(pushbackCommand.getPushback());
-					} else {
-						state.pushbackStack.push(pushbackCommand.getPushback().transform());
+					Pushback pushback = findPushback(pReceivedCommand);
+					if (pushback != null) {
+						state.pushbackStack.push(pushback);
+						commandStatus = StepCommandStatus.EXECUTE_STEP;
 					}
-					commandStatus = StepCommandStatus.EXECUTE_STEP;
 					break;
 				default:
 					break;
@@ -106,6 +105,42 @@ public class StepPushback extends AbstractStep {
 			executeStep();
 		}
 		return commandStatus;
+	}
+
+	/**
+	 * Only the square is taken from the command, the pushed player is the one standing in front of it.
+	 *
+	 * @return the selected pushback, null if the command is rejected
+	 */
+	private Pushback findPushback(ReceivedCommand receivedCommand) {
+		Game game = getGameState().getGame();
+		if (game.getDialogParameter() instanceof DialogSkillUseParameter) {
+			reject(receivedCommand, "pushback square can not be selected while a skill decision is open");
+			return null;
+		}
+		ClientCommandPushback pushbackCommand = (ClientCommandPushback) receivedCommand.getCommand();
+		FieldCoordinate coordinate = pushbackCommand.getPushback().getCoordinate();
+		if (coordinate != null && !UtilServerSteps.checkCommandIsFromHomePlayer(getGameState(), receivedCommand)) {
+			coordinate = coordinate.transform();
+		}
+		for (PushbackSquare square : game.getFieldModel().getPushbackSquares()) {
+			if (!square.isLocked() && square.getCoordinate().equals(coordinate)) {
+				boolean entitled = square.isHomeChoice()
+					? UtilServerSteps.checkCommandIsFromHomePlayer(getGameState(), receivedCommand)
+					: UtilServerSteps.checkCommandIsFromAwayPlayer(getGameState(), receivedCommand);
+				FieldCoordinate nextSquare = coordinate.move(square.getDirection(), 1);
+				FieldCoordinate origin =
+					coordinate.add(coordinate.getX() - nextSquare.getX(), coordinate.getY() - nextSquare.getY());
+				Player<?> pushedPlayer = game.getFieldModel().getPlayer(origin);
+				if (!entitled || pushedPlayer == null) {
+					reject(receivedCommand, entitled ? "no player to push" : "other coach selects the pushback square");
+					return null;
+				}
+				return new Pushback(pushedPlayer.getId(), coordinate);
+			}
+		}
+		reject(receivedCommand, "square is no available pushback square");
+		return null;
 	}
 
 	@Override

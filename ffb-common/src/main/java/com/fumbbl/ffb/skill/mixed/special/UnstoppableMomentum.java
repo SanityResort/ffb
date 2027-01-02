@@ -16,6 +16,7 @@ public class UnstoppableMomentum extends Skill {
 
   @Override
   public void postConstruct() {
+    registerProperty(NamedProperties.canRerollSingleBlockDie);
     registerProperty(NamedProperties.canRerollSingleBlockDieDuringBlitz);
     registerRerollSource(ReRolledActions.SINGLE_BLOCK_DIE, ReRollSources.UNSTOPPABLE_MOMENTUM);
   }

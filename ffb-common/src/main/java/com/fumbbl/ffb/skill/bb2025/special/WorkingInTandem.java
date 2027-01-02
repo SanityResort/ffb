@@ -39,6 +39,7 @@ public class WorkingInTandem extends Skill {
 
 	@Override
 	public void postConstruct() {
+		registerProperty(NamedProperties.canRerollSingleBlockDie);
 		registerProperty(NamedProperties.canRerollSingleBlockDieWhenPartnerIsMarking);
 		registerRerollSource(ReRolledActions.SINGLE_BLOCK_DIE, ReRollSources.WORKING_IN_TANDEM);
 

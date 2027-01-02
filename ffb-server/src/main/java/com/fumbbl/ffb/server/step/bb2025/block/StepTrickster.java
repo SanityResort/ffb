@@ -140,54 +140,58 @@ public class StepTrickster extends AbstractStep {
 
 	@Override
 	public StepCommandStatus handleCommand(ReceivedCommand pReceivedCommand) {
-		
-		StepCommandStatus commandStatus;
-		if (ActionStatus.SKILL_CHOICE_YES == actionStatus) {
-
-			if (pReceivedCommand.getId() == NetCommandId.CLIENT_PICK_UP_CHOICE) {
-				ClientCommandPickUpChoice pickUpChoice = (ClientCommandPickUpChoice) pReceivedCommand.getCommand();
-				attemptPickUp = pickUpChoice.isChoicePickUp();
-				UtilServerDialog.hideDialog(getGameState());
-			}
-			commandStatus = StepCommandStatus.EXECUTE_STEP;
-
-		} else {
-			commandStatus = super.handleCommand(pReceivedCommand);
-			if (commandStatus == StepCommandStatus.UNHANDLED_COMMAND) {
-				switch (pReceivedCommand.getId()) {
-					case CLIENT_USE_SKILL:
-						if (UtilServerSteps.checkCommandIsFromPassivePlayer(getGameState(), pReceivedCommand)) {
-							ClientCommandUseSkill useSkillCommand = (ClientCommandUseSkill) pReceivedCommand.getCommand();
-							if (useSkillCommand.getSkill().hasSkillProperty(NamedProperties.canMoveBeforeBeingBlocked)) {
-
-								usingTrickster = useSkillCommand.isSkillUsed();
-								commandStatus = StepCommandStatus.EXECUTE_STEP;
-								UtilServerDialog.hideDialog(getGameState());
-							}
-						}
+		if (isForwardedSquareSelection(pReceivedCommand)) {
+			executeStep();
+			return StepCommandStatus.EXECUTE_STEP;
+		}
+		StepCommandStatus commandStatus = super.handleCommand(pReceivedCommand);
+		if (commandStatus == StepCommandStatus.UNHANDLED_COMMAND) {
+			switch (pReceivedCommand.getId()) {
+				case CLIENT_PICK_UP_CHOICE:
+					if (!(getGameState().getGame().getDialogParameter() instanceof DialogPickUpChoiceParameter)) {
+						reject(pReceivedCommand, "pick-up choice is not offered");
 						break;
-					case CLIENT_FIELD_COORDINATE:
-						if (UtilServerSteps.checkCommandIsFromCurrentPlayer(getGameState(), pReceivedCommand)) {
-							ClientCommandFieldCoordinate fieldCoordinateCommand = (ClientCommandFieldCoordinate) pReceivedCommand.getCommand();
-							FieldCoordinate fieldCoordinate = fieldCoordinateCommand.getFieldCoordinate();
-							if (UtilServerSteps.checkCommandIsFromAwayPlayer(getGameState(), pReceivedCommand)) {
-								fieldCoordinate = fieldCoordinate.transform();
-							}
-							if (eligibleSquares.contains(fieldCoordinate)) {
-								toCoordinate = fieldCoordinate;
-								commandStatus = StepCommandStatus.EXECUTE_STEP;
-							}
-						}
+					}
+					if (!UtilServerSteps.checkCommandIsFromPlayerTeam(getGameState(), pReceivedCommand, findDefender())) {
+						reject(pReceivedCommand, "only the coach of the Trickster player decides to pick up the ball");
 						break;
-					case CLIENT_END_TURN:
-						if (UtilServerSteps.checkCommandIsFromCurrentPlayer(getGameState(), pReceivedCommand)) {
-							leave();
-							commandStatus = StepCommandStatus.SKIP_STEP;
-						}
+					}
+					attemptPickUp = ((ClientCommandPickUpChoice) pReceivedCommand.getCommand()).isChoicePickUp();
+					UtilServerDialog.hideDialog(getGameState());
+					commandStatus = StepCommandStatus.EXECUTE_STEP;
+					break;
+				case CLIENT_USE_SKILL:
+					ClientCommandUseSkill useSkillCommand = (ClientCommandUseSkill) pReceivedCommand.getCommand();
+					if (commandValidationMechanic().acceptsSkillAnswer(this, useSkillCommand, pReceivedCommand.getSession())) {
+						usingTrickster = useSkillCommand.isSkillUsed();
+						commandStatus = StepCommandStatus.EXECUTE_STEP;
+						UtilServerDialog.hideDialog(getGameState());
+					}
+					break;
+				case CLIENT_FIELD_COORDINATE:
+					if (!isSquareSelectionAllowed(pReceivedCommand)) {
 						break;
-					default:
-						break;
-				}
+					}
+					FieldCoordinate fieldCoordinate =
+						((ClientCommandFieldCoordinate) pReceivedCommand.getCommand()).getFieldCoordinate();
+					if (fieldCoordinate != null && !getGameState().getGame().getTeamHome().hasPlayer(findDefender())) {
+						fieldCoordinate = fieldCoordinate.transform();
+					}
+					if (eligibleSquares.contains(fieldCoordinate)) {
+						toCoordinate = fieldCoordinate;
+						commandStatus = StepCommandStatus.EXECUTE_STEP;
+					} else {
+						reject(pReceivedCommand, "square is not available for Trickster");
+					}
+					break;
+				case CLIENT_END_TURN:
+					if (isSquareSelectionAllowed(pReceivedCommand)) {
+						leave();
+						commandStatus = StepCommandStatus.SKIP_STEP;
+					}
+					break;
+				default:
+					break;
 			}
 		}
 		if (commandStatus == StepCommandStatus.EXECUTE_STEP) {
@@ -196,11 +200,43 @@ public class StepTrickster extends AbstractStep {
 		return commandStatus;
 	}
 
+	/**
+	 * After the animation was sent, the step is executed again with the command that selected the square. No question is
+	 * open at that time, so this can not replace the pick-up choice.
+	 */
+	private boolean isForwardedSquareSelection(ReceivedCommand receivedCommand) {
+		return actionStatus == ActionStatus.SKILL_CHOICE_YES
+			&& receivedCommand.getId() == NetCommandId.CLIENT_FIELD_COORDINATE
+			&& getGameState().getGame().getDialogParameter() == null;
+	}
+
+	/**
+	 * The square can only be selected, or the selection be cancelled, after the coach decided to use the skill. The coach
+	 * is determined by the player as the step switches the active team meanwhile.
+	 */
+	private boolean isSquareSelectionAllowed(ReceivedCommand receivedCommand) {
+		if (!Boolean.TRUE.equals(usingTrickster) || toCoordinate != null
+			|| getGameState().getGame().getTurnMode() != TurnMode.TRICKSTER) {
+			reject(receivedCommand, "no square is selected for Trickster");
+			return false;
+		}
+		if (!UtilServerSteps.checkCommandIsFromPlayerTeam(getGameState(), receivedCommand, findDefender())) {
+			reject(receivedCommand, "only the coach of the Trickster player selects the square");
+			return false;
+		}
+		return true;
+	}
+
+	private Player<?> findDefender() {
+		Game game = getGameState().getGame();
+		return StringTool.isProvided(targetPlayerId) ? game.getPlayerById(targetPlayerId) : game.getDefender();
+	}
+
 	private void executeStep() {
 		Game game = getGameState().getGame();
 		FieldModel fieldModel = game.getFieldModel();
 		ActingPlayer actingPlayer = game.getActingPlayer();
-		Player<?> defender = StringTool.isProvided(targetPlayerId) ? game.getPlayerById(targetPlayerId) : game.getDefender();
+		Player<?> defender = findDefender();
 		if (defender == null || !fieldModel.getPlayerState(defender).hasTacklezones()) {
 			usingTrickster = false;
 		}
