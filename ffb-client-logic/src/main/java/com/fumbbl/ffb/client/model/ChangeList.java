@@ -47,6 +47,7 @@ public class ChangeList {
 			.addBugfix("Block: The server allowed to re-roll the block dice more than once")
 			.addBugfix("Block: Pressing the key for a second or third die in the block dialog was possible even if fewer dice were rolled")
 			.addBugfix("Multiple Block: The server did not verify that the block results and the re-rolled dice were selected by the correct coach and are part of the roll")
+			.addBugfix("Multiple Block: Savage Blow could be used by key without selecting a die")
 			.addBugfix("Multiple Block: Working in Tandem and Woodland Fury were used up without re-rolling if only one die was rolled")
 			.addBugfix("Pushback: The server did not verify that the square was selected by the correct coach and is allowed, or that a pending skill decision was made first")
 			.addBugfix("Follow up: The server did not verify that the decision was made by the active coach, a pending decision of the opponent, e.g. about Fend, could be skipped")

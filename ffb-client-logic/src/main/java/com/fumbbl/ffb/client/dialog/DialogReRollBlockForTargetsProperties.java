@@ -232,7 +232,10 @@ public class DialogReRollBlockForTargetsProperties extends AbstractDialogMultiBl
 		this.addKeyListener(new PressedKeyListener(mnemonic) {
 			@Override
 			protected void handleKey() {
-				handleReRollUse(target, reRollSource);
+				// Savage Blow is disabled until a die is selected
+				if (button.isEnabled()) {
+					handleReRollUse(target, reRollSource);
+				}
 			}
 		});
 		button.setMnemonic((int) mnemonic);
