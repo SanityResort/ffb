@@ -201,6 +201,7 @@ public interface IServerJsonOption extends IJsonOption {
     JsonBooleanOption RETAIN_MODEL_DATA = new JsonBooleanOption("retainModelData");
     JsonBooleanOption REVERT_END_TURN = new JsonBooleanOption("revertEndTurn");
     JsonBooleanOption ROLL_FOR_EFFECT = new JsonBooleanOption("rollForEffect");
+    JsonBooleanOption SABOTEUR_ROLLED_ATTACKER = new JsonBooleanOption("saboteurRolledAttacker");
     JsonBooleanOption SABOTEUR_TRIGGERED_ATTACKER = new JsonBooleanOption("saboteurTriggeredAttacker");
     JsonBooleanOption SABOTEUR_TRIGGERED_DEFENDER = new JsonBooleanOption("saboteurTriggeredDefender");
     JsonObjectOption SCATTER_BOUNDS = new JsonObjectOption("scatterBounds");

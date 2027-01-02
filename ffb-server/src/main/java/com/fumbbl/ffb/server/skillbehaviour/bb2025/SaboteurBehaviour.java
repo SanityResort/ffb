@@ -76,6 +76,7 @@ public class SaboteurBehaviour extends SkillBehaviour<Saboteur> {
 
 				// attacker has Saboteur and is falling (skull/both-down)
 				boolean attackerEligible = blockAction
+					&& !state.saboteurRolledAttacker
 					&& !state.saboteurTriggeredAttacker
 					&& attacker.hasSkillProperty(NamedProperties.canSabotageBlockerOnKnockdown)
 					&& attackerState.getBase() == PlayerState.FALLING;
@@ -89,6 +90,8 @@ public class SaboteurBehaviour extends SkillBehaviour<Saboteur> {
 						return true;
 					}
 					if (state.usingSaboteurAttacker) {
+						// the step is executed again after the defender was asked, the roll must not be repeated then
+						state.saboteurRolledAttacker = true;
 						int roll = step.getGameState().getDiceRoller().rollSkill();
 						boolean success = roll >= 4;
 						UtilCards.getSkillWithProperty(attacker, NamedProperties.canSabotageBlockerOnKnockdown)

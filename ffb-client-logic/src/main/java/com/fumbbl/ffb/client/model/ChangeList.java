@@ -43,6 +43,18 @@ public class ChangeList {
 			.addBugfix("Beer Barrel Bash!: The server did not verify that the target is a standing opponent in range")
 			.addBugfix("Skills: The server did not verify that the active player has the skill they use during their activation, e.g. Gored By The Bull, Incorporeal or Frenzied Rush")
 			.addBugfix("Kick Team-Mate: The action was not offered to a player who can not move if all adjacent team-mates that can be kicked had no tackle zone")
+			.addBugfix("Block: The server did not verify that the block result and the re-rolled dice were selected by the correct coach and are part of the roll")
+			.addBugfix("Block: The server allowed to re-roll the block dice more than once")
+			.addBugfix("Block: Pressing the key for a second or third die in the block dialog was possible even if fewer dice were rolled")
+			.addBugfix("Multiple Block: The server did not verify that the block results and the re-rolled dice were selected by the correct coach and are part of the roll")
+			.addBugfix("Multiple Block: Working in Tandem and Woodland Fury were used up without re-rolling if only one die was rolled")
+			.addBugfix("Pushback: The server did not verify that the square was selected by the correct coach and is allowed, or that a pending skill decision was made first")
+			.addBugfix("Follow up: The server did not verify that the decision was made by the active coach, a pending decision of the opponent, e.g. about Fend, could be skipped")
+			.addBugfix("Hit and Run: The server did not verify that the square was selected by the active coach and is allowed")
+			.addBugfix("Trickster: The server did not verify that all decisions were made by the coach of the player using it")
+			.addBugfix("Pile Driver: The server did not verify that the fouled player was knocked down by the block")
+			.addBugfix("Indomitable: The skill was used even if the coach declined to use it during a multiple block")
+			.addBugfix("Saboteur: The failed roll of the blocking player was repeated if the blocked player could use Saboteur as well")
 );
 
 		versions.add(new VersionChangeList("3.7.0")

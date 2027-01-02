@@ -92,12 +92,20 @@ public class StepHitAndRun extends AbstractStep {
 		if (commandStatus == StepCommandStatus.UNHANDLED_COMMAND) {
 			switch (pReceivedCommand.getId()) {
 				case CLIENT_FIELD_COORDINATE:
-					ClientCommandFieldCoordinate clientCommandFieldCoordinate = (ClientCommandFieldCoordinate) pReceivedCommand.getCommand();
-					if (UtilServerSteps.checkCommandIsFromHomePlayer(getGameState(), pReceivedCommand)) {
-						coordinate = clientCommandFieldCoordinate.getFieldCoordinate();
-					} else {
-						coordinate = clientCommandFieldCoordinate.getFieldCoordinate().transform();
+					if (!UtilServerSteps.checkCommandIsFromCurrentPlayer(getGameState(), pReceivedCommand)) {
+						reject(pReceivedCommand, "only the active coach selects the square");
+						break;
 					}
+					FieldCoordinate selected =
+						((ClientCommandFieldCoordinate) pReceivedCommand.getCommand()).getFieldCoordinate();
+					if (selected != null && !getGameState().getGame().isHomePlaying()) {
+						selected = selected.transform();
+					}
+					if (!findSquares(getGameState().getGame()).contains(selected)) {
+						reject(pReceivedCommand, "square can not be reached with Hit and Run");
+						break;
+					}
+					coordinate = selected;
 					commandStatus = StepCommandStatus.EXECUTE_STEP;
 					break;
 				case CLIENT_END_TURN:

@@ -77,12 +77,24 @@ public class StepEndBlocking extends AbstractStep {
 			switch (receivedCommand.getId()) {
 				case CLIENT_PILE_DRIVER:
 					ClientCommandPileDriver commandPileDriver = (ClientCommandPileDriver) receivedCommand.getCommand();
+					if (!(getGameState().getGame().getDialogParameter() instanceof DialogPileDriverParameter)) {
+						reject(receivedCommand, "Pile Driver is not offered");
+						break;
+					}
+					if (StringTool.isProvided(commandPileDriver.getPlayerId())
+						&& !knockedDownPlayers.contains(commandPileDriver.getPlayerId())) {
+						reject(receivedCommand, "player was not knocked down by this action");
+						break;
+					}
 					targetPlayerId = commandPileDriver.getPlayerId();
 					usePileDriver = StringTool.isProvided(targetPlayerId);
 					commandStatus = StepCommandStatus.EXECUTE_STEP;
 					break;
 				case CLIENT_USE_SKILL:
 					ClientCommandUseSkill commandUseSkill = (ClientCommandUseSkill) receivedCommand.getCommand();
+					if (!isAnswerOrBlockDieSkill(commandUseSkill, receivedCommand)) {
+						break;
+					}
 					if (commandUseSkill.getSkill().hasSkillProperty(NamedProperties.canMoveAfterBlock)) {
 						useHitAndRun = commandUseSkill.isSkillUsed();
 						commandStatus = StepCommandStatus.EXECUTE_STEP;
@@ -120,6 +132,14 @@ public class StepEndBlocking extends AbstractStep {
 		return commandStatus;
 	}
 
+
+	/**
+	 * Adding a block die is no answer to a question but declared by the coach, every other skill has to be offered.
+	 */
+	private boolean isAnswerOrBlockDieSkill(ClientCommandUseSkill command, ReceivedCommand receivedCommand) {
+		return (command.getSkill() != null && command.getSkill().hasSkillProperty(NamedProperties.canAddBlockDie))
+			|| commandValidationMechanic().acceptsSkillAnswer(this, command, receivedCommand.getSession());
+	}
 
 	@Override
 	public boolean setParameter(StepParameter parameter) {

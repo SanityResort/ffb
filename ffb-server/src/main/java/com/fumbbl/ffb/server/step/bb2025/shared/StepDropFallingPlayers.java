@@ -62,6 +62,7 @@ public class StepDropFallingPlayers extends AbstractStep {
 		public InjuryResult injuryResultDefender;
 		public PlayerState oldDefenderState;
 		public boolean saboteurTriggeredAttacker;
+		public boolean saboteurRolledAttacker;
 		public Boolean usingSaboteurAttacker;
 		public boolean saboteurTriggeredDefender;
 		public Boolean usingSaboteurDefender;
@@ -249,6 +250,7 @@ public class StepDropFallingPlayers extends AbstractStep {
 		IServerJsonOption.SABOTEUR_TRIGGERED_DEFENDER.addTo(jsonObject, state.saboteurTriggeredDefender);
 		IServerJsonOption.USING_SABOTEUR_DEFENDER.addTo(jsonObject, state.usingSaboteurDefender);
 		IServerJsonOption.SABOTEUR_TRIGGERED_ATTACKER.addTo(jsonObject, state.saboteurTriggeredAttacker);
+		IServerJsonOption.SABOTEUR_ROLLED_ATTACKER.addTo(jsonObject, state.saboteurRolledAttacker);
 		IServerJsonOption.USING_SABOTEUR_ATTACKER.addTo(jsonObject, state.usingSaboteurAttacker);
 		IServerJsonOption.BALL_KNOCKED_LOOSE.addTo(jsonObject, state.ballKnockedLoose);
 		return jsonObject;
@@ -267,6 +269,7 @@ public class StepDropFallingPlayers extends AbstractStep {
 		state.saboteurTriggeredDefender = IServerJsonOption.SABOTEUR_TRIGGERED_DEFENDER.getFrom(source, jsonObject);
 		state.usingSaboteurDefender = IServerJsonOption.USING_SABOTEUR_DEFENDER.getFrom(source, jsonObject);
 		state.saboteurTriggeredAttacker = IServerJsonOption.SABOTEUR_TRIGGERED_ATTACKER.getFrom(source, jsonObject);
+		state.saboteurRolledAttacker = toPrimitive(IServerJsonOption.SABOTEUR_ROLLED_ATTACKER.getFrom(source, jsonObject));
 		state.usingSaboteurAttacker = IServerJsonOption.USING_SABOTEUR_ATTACKER.getFrom(source, jsonObject);
 		state.ballKnockedLoose = toPrimitive(IServerJsonOption.BALL_KNOCKED_LOOSE.getFrom(source, jsonObject));
 		return this;

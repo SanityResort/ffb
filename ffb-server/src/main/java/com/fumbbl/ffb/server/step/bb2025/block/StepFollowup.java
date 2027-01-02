@@ -66,6 +66,9 @@ public class StepFollowup extends AbstractStep {
 			switch (pReceivedCommand.getId()) {
 				case CLIENT_USE_SKILL:
 					ClientCommandUseSkill useSkillCommand = (ClientCommandUseSkill) pReceivedCommand.getCommand();
+					if (!commandValidationMechanic().acceptsSkillAnswer(this, useSkillCommand, pReceivedCommand.getSession())) {
+						break;
+					}
 					if (useSkillCommand.getSkill().hasSkillProperty(NamedProperties.preventOpponentFollowingUp)) {
 						usingSkillPreventingFollowUp = useSkillCommand.isSkillUsed();
 						commandStatus = StepCommandStatus.EXECUTE_STEP;
@@ -75,6 +78,14 @@ public class StepFollowup extends AbstractStep {
 					}
 					break;
 				case CLIENT_FOLLOWUP_CHOICE:
+					if (!(getGameState().getGame().getDialogParameter() instanceof DialogFollowupChoiceParameter)) {
+						reject(pReceivedCommand, "follow-up choice is not offered");
+						break;
+					}
+					if (!UtilServerSteps.checkCommandIsFromCurrentPlayer(getGameState(), pReceivedCommand)) {
+						reject(pReceivedCommand, "only the active coach decides to follow up");
+						break;
+					}
 					ClientCommandFollowupChoice followupChoiceCommand = (ClientCommandFollowupChoice) pReceivedCommand.getCommand();
 					publishParameter(new StepParameter(StepParameterKey.FOLLOWUP_CHOICE, followupChoiceCommand.isChoiceFollowup()));
 					commandStatus = StepCommandStatus.EXECUTE_STEP;
