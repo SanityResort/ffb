@@ -175,7 +175,7 @@ Update this list in the pull request that implements a row. Entries are in the o
     `AddressedDialogParameterTest` fails for a new dialog without it and lists the dialogs that do not know who is asked.
   - `OfferedPlayerChoiceService` is not used by any step yet, that is part of the following packages.
 - [x] **WP2** Activation, action declaration and action targets: 2.1 – 2.18. Tests: `ActionValidationTest`
-  (`ffb-statetest`), `BlitzTargetValidationTest`
+  and the tests of the new services and steps in package `service` (`ffb-statetest`), `BlitzTargetValidationTest`
   - 2.1: an action that is not available (turn limit) is ignored now, before it skipped the step.
   - 2.4: the target is checked where the command arrives (`CLIENT_BLOCK` and the additional block die) and not in
     `StepInitBlocking.executeStep`, as the server supplies defenders itself there (Ball & Chain, Frenzy, Squig Rage). The
